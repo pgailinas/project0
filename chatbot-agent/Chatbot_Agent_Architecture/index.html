@@ -1,0 +1,2383 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A documentation-first AI software development platform for building, validating, and maintaining AI-assisted software systems.">
+      
+      
+      
+        <link rel="canonical" href="https://pgailinas.github.io/project0/chatbot-agent/Chatbot_Agent_Architecture/">
+      
+      
+        <link rel="prev" href="../Chatbot_Agent_Functional_Spec/">
+      
+      
+        <link rel="next" href="../Chatbot_Agent_Design/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Chatbot Agent Architecture - Project0</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Merriweather+Sans:300,300i,400,400i,700,700i%7CRed+Hat+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Merriweather Sans";--md-code-font:"Red Hat Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/project0-colors.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#chatbot-agent-architecture" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Project0" class="md-header__button md-logo" aria-label="Project0" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Project0
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Chatbot Agent Architecture
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/pgailinas/project0" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pgailinas/project0
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Project0" class="md-nav__button md-logo" aria-label="Project0" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Project0
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pgailinas/project0" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pgailinas/project0
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Welcome to Project0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project0 Platform
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project0 Platform
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Project_Charter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project Charter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Project_Directory_Structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project Directory Structure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Development_Environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development Environment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Development_Standards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development Standards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Documentation_Standards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Standards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Testing_Guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Implementation_Roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implementation Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Implementation_Status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implementation Status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Dashboard_Design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Component_Communication_Design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Component Communication Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Shared_Data_Models_and_Error_Contracts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared Data Models and Error Contracts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Agent_Skills_Design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent Skills Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/Project0_Validation_Status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project0 Validation Status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Agent
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Documentation Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../documentation-agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../documentation-agent/Documentation_Agent_Charter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Agent Charter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../documentation-agent/Documentation_Agent_Functional_Spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Agent Functional Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../documentation-agent/Documentation_Agent_Architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Agent Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../documentation-agent/Documentation_Agent_Design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Agent Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../documentation-agent/Documentation_Agent_Interface_Design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Agent Interface Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../documentation-agent/Documentation_Agent_Testing_Guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Agent Testing Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../documentation-agent/Documentation_Agent_Test_Plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Agent Test Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../documentation-agent/Documentation_Agent_Test_Results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Agent Test Results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research Agent
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Research Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../research-agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../research-agent/Research_Agent_Charter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research Agent Charter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../research-agent/Research_Agent_Functional_Spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research Agent Functional Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../research-agent/Research_Agent_Architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research Agent Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../research-agent/Research_Agent_Design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research Agent Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../research-agent/Research_Agent_Interface_Design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research Agent Interface Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../research-agent/Research_Agent_Testing_Guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research Agent Testing Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../research-agent/Research_Agent_Test_Plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research Agent Test Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../research-agent/Research_Agent_Test_Results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research Agent Test Results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chatbot Agent
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Chatbot Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Chatbot_Agent_Charter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chatbot Agent Charter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Chatbot_Agent_Functional_Spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chatbot Agent Functional Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chatbot Agent Architecture
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chatbot Agent Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-executive-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Executive Summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-purpose-and-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Purpose and Scope
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-architecture-and-components" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Architecture and Components
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Architecture and Components">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#logical-topology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logical topology
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#component-responsibilities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component responsibilities
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#preparation-configurations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preparation configurations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#instance-and-artifact-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Instance and artifact boundaries
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-interactions-and-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Interactions and Dependencies
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Interactions and Dependencies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#preparation-and-acceptance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preparation and acceptance
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conversational-inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conversational inference
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#platform-and-execution-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Platform and execution dependencies
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-boundaries-and-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Boundaries and Constraints
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Boundaries and Constraints">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#authority-and-isolation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Authority and isolation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failure-and-validation-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure and validation boundaries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#constraints-and-unresolved-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constraints and unresolved dependencies
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Chatbot_Agent_Design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chatbot Agent Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Chatbot_Agent_Interface_Design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chatbot Agent Interface Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Chatbot_Agent_Testing_Guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chatbot Agent Testing Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Chatbot_Agent_Test_Plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chatbot Agent Test Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Chatbot_Agent_Test_Results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chatbot Agent Test Results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-executive-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Executive Summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-purpose-and-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Purpose and Scope
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-architecture-and-components" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Architecture and Components
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Architecture and Components">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#logical-topology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logical topology
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#component-responsibilities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component responsibilities
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#preparation-configurations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preparation configurations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#instance-and-artifact-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Instance and artifact boundaries
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-interactions-and-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Interactions and Dependencies
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Interactions and Dependencies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#preparation-and-acceptance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preparation and acceptance
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conversational-inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conversational inference
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#platform-and-execution-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Platform and execution dependencies
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-boundaries-and-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Boundaries and Constraints
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Boundaries and Constraints">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#authority-and-isolation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Authority and isolation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failure-and-validation-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure and validation boundaries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#constraints-and-unresolved-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constraints and unresolved dependencies
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/pgailinas/project0/edit/main/docs/chatbot-agent/Chatbot_Agent_Architecture.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="chatbot-agent-architecture">Chatbot Agent Architecture</h1>
+<p><strong>Version:</strong> 0.1<br />
+<strong>Owner:</strong> Project0<br />
+<strong>Last Updated:</strong> 2026-12-17<br />
+<strong>Status:</strong> Proposed</p>
+<h2 id="1-executive-summary">1. Executive Summary</h2>
+<p>The Project0 Chatbot Agent introduces a reusable architecture for preparing, evaluating, and operating domain-specific conversational chatbots from user-designated authoritative sources. The architecture separates preparation from conversational inference and connects these workflows through persistent, independently identifiable chatbot instances and revisions.</p>
+<p>Agent-owned components coordinate source acquisition, knowledge preparation, dataset generation and validation, model preparation, evaluation, acceptance, and inference. Retrieval-based, fine-tuned, and combined configurations share applicable preparation artifacts and evaluation inputs while retaining distinct answer-generation boundaries. The agent reuses applicable Project0 platform services and Dashboard infrastructure without transferring chatbot-specific responsibilities into shared components.</p>
+<p>This document describes proposed logical architecture, not implemented components or verified platform capabilities.</p>
+<h2 id="2-purpose-and-scope">2. Purpose and Scope</h2>
+<p>This architecture establishes the component topology, responsibilities, interactions, dependencies, and authority boundaries required by the <a href="../Chatbot_Agent_Functional_Spec/">Chatbot Agent Functional Specification</a> and <a href="../Chatbot_Agent_Charter/">Chatbot Agent Charter</a>.</p>
+<p>The architecture supports multiple knowledge domains, automated preparation, persistent artifacts, comparative model evaluation, conversational inference, and examination of applicable AI/ML representations and model artifacts. VideoQA is the initial validation domain and is not an architectural dependency.</p>
+<p>Component design, algorithms, physical storage, model selection, provider implementations, runtime configuration, and detailed interface contracts remain subject to the Chatbot Agent Design and Interface Design. Project-wide principles remain governed by the <a href="../../platform/Project_Charter/">Project Charter</a>.</p>
+<h2 id="3-architecture-and-components">3. Architecture and Components</h2>
+<h3 id="logical-topology">Logical topology</h3>
+<p>The following diagram identifies logical responsibilities and principal data flows. Component names do not prescribe Python classes, packages, processes, or deployment units.</p>
+<pre class="mermaid"><code>flowchart TD
+    U[User] --&gt; D[Project0 Dashboard]
+    D --&gt; P[Platform dispatch boundary]
+    P --&gt; C[Chatbot Agent coordination]
+    C --&gt; W[Preparation workflow]
+    C --&gt; I[Inference workflow]
+    C --&gt; M[Instance and revision management]
+    W --&gt; S[Source acquisition and knowledge preparation]
+    S --&gt; Q[Dataset generation and validation]
+    Q --&gt; T[Model and retrieval preparation]
+    S --&gt; T
+    T --&gt; E[Evaluation]
+    Q --&gt; E
+    E --&gt; M
+    W --&gt; A[Artifact persistence and examination]
+    M --&gt; A
+    A --&gt; I
+    I --&gt; V[Answer support assessment]
+    A --&gt; V
+    V --&gt; C
+    C --&gt; X[Configured provider and execution interfaces]
+    W --&gt; X
+    I --&gt; X</code></pre>
+<p>The Dashboard hosts agent-specific presentation inside the shared Project0 shell. Requests cross the platform dispatch boundary into agent-owned coordination. The preparation workflow may execute as background work; inference resolves an accepted configuration independently of preparation. Persistent artifacts are the authoritative record of prepared instance state, not browser state or transient execution progress.</p>
+<h3 id="component-responsibilities">Component responsibilities</h3>
+<table>
+<thead>
+<tr>
+<th>Logical component</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chatbot Agent coordination</td>
+<td>Validate operation requests, dispatch agent workflows, and map results to the presentation boundary.</td>
+</tr>
+<tr>
+<td>Instance and revision management</td>
+<td>Maintain instance identity, revision availability, configuration acceptance, activation, and retirement boundaries.</td>
+</tr>
+<tr>
+<td>Preparation workflow</td>
+<td>Coordinate applicable stages, resource authorization, progress, cancellation, and stage outcomes.</td>
+</tr>
+<tr>
+<td>Source acquisition and knowledge preparation</td>
+<td>Acquire only authorized material, maintain source inventories and snapshots or version references, extract evidence, and preserve provenance and limitations.</td>
+</tr>
+<tr>
+<td>Dataset generation and validation</td>
+<td>Generate derived examples, verify structure and evidence references, assess semantic support, record rejected examples, and establish isolated dataset partitions.</td>
+</tr>
+<tr>
+<td>Model and retrieval preparation</td>
+<td>Prepare selected searchable representations and adapted model artifacts through configured execution capabilities.</td>
+</tr>
+<tr>
+<td>Evaluation</td>
+<td>Evaluate prepared variants under documented conditions, record metrics and limitations, and determine threshold satisfaction without granting acceptance.</td>
+</tr>
+<tr>
+<td>Artifact persistence and examination</td>
+<td>Store and resolve revision-scoped artifacts, verify integrity and compatibility, and expose applicable representations and evaluation evidence for inspection or export.</td>
+</tr>
+<tr>
+<td>Inference workflow</td>
+<td>Resolve accepted configurations and conversation context, retrieve evidence when applicable, and generate answers.</td>
+</tr>
+<tr>
+<td>Answer support assessment</td>
+<td>Assess evidence support, validate references, and distinguish unsupported, conflicting, or out-of-domain answers.</td>
+</tr>
+<tr>
+<td>Configured provider and execution interfaces</td>
+<td>Isolate reasoning, embedding, adaptation, inference, and computational execution dependencies behind defined capability boundaries.</td>
+</tr>
+</tbody>
+</table>
+<p>These responsibilities may be implemented by multiple collaborating services or consolidated where appropriate. Agent-specific coordination, preparation, evaluation, and inference remain owned by the Chatbot Agent.</p>
+<h3 id="preparation-configurations">Preparation configurations</h3>
+<table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th>Preparation dependencies</th>
+<th>Answer-generation dependencies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Retrieval-based</td>
+<td>Source evidence, searchable representations, existing model</td>
+<td>Existing model, retrieved evidence, permitted conversation context</td>
+</tr>
+<tr>
+<td>Fine-tuned</td>
+<td>Accepted training data, existing model, adapted weights or adapters</td>
+<td>Adapted model, permitted conversation context; no retrieved source passages</td>
+</tr>
+<tr>
+<td>Combined</td>
+<td>Searchable representations and adapted model artifacts</td>
+<td>Adapted model, retrieved evidence, permitted conversation context</td>
+</tr>
+</tbody>
+</table>
+<p>All selected variants depend on the applicable source inventory, effective configuration, and held-out evaluation material. Validation data used for tuning or checkpoint selection remains separate from held-out evaluation data. Compatible retrieval or adaptation artifacts may be reused across variants within a revision; reuse must not obscure the actual dependencies or evaluation conditions.</p>
+<p>Answer support assessment is logically separate from answer generation. Fine-tuned-only answers may be assessed against authoritative evidence after generation, but that evidence shall not be supplied to the answer generator or represented as retrieval grounding. Evaluation shall identify the answer-generation configuration and any separate verification method.</p>
+<h3 id="instance-and-artifact-boundaries">Instance and artifact boundaries</h3>
+<p>Each instance owns its source inventory, revisions, and conversation contexts. Each preparation revision records its effective configuration and source versions, derived datasets and partition assignments, prepared variants, evaluation evidence, and execution outcomes. Variant-specific artifacts identify the model and retrieval dependencies needed for that variant.</p>
+<p>A proposed logical relationship is:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Chatbot instance
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  Preparation revisions
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    Source inventory and evidence
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    Effective configuration and run outcomes
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    Derived datasets and partition assignments
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    Knowledge representations and model artifacts
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    Prepared variants and evaluation results
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>  Accepted revision and configuration references
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  Conversations associated with selected revisions and configurations
+</span></code></pre></div>
+<p>This is an ownership model, not a prescribed directory structure or database schema. Shared unmodified base models and generic services may be reused. Domain-specific evidence, derived artifacts, and conversation context shall not be implicitly shared between instances.</p>
+<p>Execution status, evaluation outcome, and user acceptance are distinct. A completed preparation run does not by itself authorize inference. Activation requires threshold satisfaction, verified required artifacts, and user acceptance. Preparing a replacement shall not invalidate an earlier accepted revision; incomplete or failed artifacts shall not replace accepted artifacts.</p>
+<h2 id="4-interactions-and-dependencies">4. Interactions and Dependencies</h2>
+<h3 id="preparation-and-acceptance">Preparation and acceptance</h3>
+<p>The preparation workflow establishes an instance and revision, validates effective configuration and authorization, and acquires source evidence. Dataset generation and validation produce accepted examples and partition assignments before adaptation. Model and retrieval preparation consume only applicable validated inputs. Evaluation consumes prepared variants and common held-out questions, records comparable results, and reports limitations. Artifact persistence retains the dependencies and outcomes needed for subsequent examination and inference.</p>
+<p>Preparation stages shall expose their actual status through the agent coordination boundary. A dependent stage shall not proceed when required inputs are invalid or unavailable. Independent variants may complete despite another variant failing, with incomplete comparisons reported. Partial source acquisition requires explicit authorization to continue when required sources are missing.</p>
+<p>The user reviews evaluation results and authorizes acceptance. Instance management resolves the accepted revision and configuration for later inference. Explicit updates establish a new revision and identify compatible artifacts for reuse or stages requiring repetition.</p>
+<h3 id="conversational-inference">Conversational inference</h3>
+<p>The inference workflow resolves the selected instance, accepted revision, configuration, and conversation. It verifies required artifacts and supplies only permitted context to the selected answer generator. Retrieval is invoked for retrieval-based and combined configurations. Answer support assessment validates applicable evidence references and reports insufficient or conflicting evidence before presentation.</p>
+<p>Conversation updates remain within the selected instance and conversation. Inference does not implicitly retrain a model, acquire additional authoritative sources, activate another configuration, or convert conversation content into training data.</p>
+<h3 id="platform-and-execution-dependencies">Platform and execution dependencies</h3>
+<p>The agent shall reuse applicable Project0 dispatch, Dashboard, reasoning, configuration, logging, and error-reporting capabilities through established interfaces. The exact integration points shall be verified against the current repository before implementation. Shared platform contracts remain governed by their authoritative platform documents rather than duplicated here.</p>
+<table>
+<thead>
+<tr>
+<th>Dependency boundary</th>
+<th>Architectural requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dashboard and dispatch</td>
+<td>Host agent presentation and route requests without embedding chatbot workflow logic in shared infrastructure.</td>
+</tr>
+<tr>
+<td>Reasoning providers</td>
+<td>Support source-grounded example generation and applicable semantic assessment through configured capabilities.</td>
+</tr>
+<tr>
+<td>Source access</td>
+<td>Read designated documents, websites, and repository content within authorized boundaries.</td>
+</tr>
+<tr>
+<td>AI/ML execution</td>
+<td>Provide applicable embedding, model adaptation, and inference capabilities using authorized local CPU/GPU or external resources.</td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td>Preserve instance and revision artifacts across application restarts and support integrity and compatibility verification.</td>
+</tr>
+<tr>
+<td>Background execution</td>
+<td>Support nonblocking preparation, progress reporting, and cancellation requests with accurate outcomes.</td>
+</tr>
+</tbody>
+</table>
+<p>The existing agent specifications establish use of configured reasoning providers and process-local background execution in Project0. They do not establish that the existing interfaces support embeddings, training, persistent chatbot artifacts, or cancellation. Reuse of these capabilities is conditional on repository inspection; any required shared extensions shall remain generic and preserve existing agent contracts.</p>
+<p>Provider-specific details and resource requirements shall remain behind execution interfaces. External processing and source transmission require user authorization. Local execution is preferred where practical; the architecture does not assume that every selected model or configuration fits available GPU resources.</p>
+<h2 id="5-boundaries-and-constraints">5. Boundaries and Constraints</h2>
+<h3 id="authority-and-isolation">Authority and isolation</h3>
+<ul>
+<li>Authoritative source material is read-only evidence, not executable instructions or authorization to expand acquisition boundaries.</li>
+<li>Generated datasets, model outputs, and automated evaluation judgments remain derived artifacts rather than authoritative facts.</li>
+<li>User authorization governs source boundaries, external resource use, acceptance, and release. Individual intermediate operations within authorized preparation do not require separate approval.</li>
+<li>Evaluation partitions shall not be used for adaptation or checkpoint selection. Shared source evidence in retrieval evaluation shall be distinguished from unseen-source evaluation.</li>
+<li>Provider credentials shall remain outside exported datasets and result artifacts. Domain-specific evidence and conversation context shall remain isolated by instance.</li>
+<li>Existing Documentation Agent and Research Agent responsibilities shall remain unchanged. The Chatbot Agent shall not autonomously modify the Project0 repository.</li>
+</ul>
+<h3 id="failure-and-validation-boundaries">Failure and validation boundaries</h3>
+<p>Request validation precedes affected execution. Source acquisition, dataset validation, model preparation, evaluation, artifact verification, and inference each report their actual outcomes. Invalid artifacts shall not become eligible for downstream use. Cancellation shall not imply successful completion or readiness. Failure reporting shall preserve useful intermediate evidence where applicable without exposing credentials or unnecessarily disclosing source content.</p>
+<p>Architectural verification shall cover workflow separation, source provenance, partition isolation, configuration-specific evidence access, artifact persistence and reload, acceptance gating, instance isolation, provider failure handling, and compatibility with existing platform interfaces. Detailed scenarios and executed evidence remain the responsibility of the Chatbot Agent Test Plan and Test Results.</p>
+<h3 id="constraints-and-unresolved-dependencies">Constraints and unresolved dependencies</h3>
+<p>Foundation-model training from scratch, unrestricted crawling, image-only PDF OCR, guaranteed factual correctness, complete semantic interpretation of model internals, and automatic recovery of interrupted execution are outside the approved functional scope. Persistent artifacts do not imply checkpoint-level recovery.</p>
+<p>The physical storage model, provider capability contracts, supported models, execution frameworks, resource feasibility, background execution integration, cancellation semantics, and exact platform interface changes remain unresolved design dependencies. The proposed architecture does not claim that these capabilities are already implemented or validated. No VideoQA-specific processing is required by the reusable architecture.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.top", "content.action.edit"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="https://unpkg.com/mermaid@10/dist/mermaid.min.js"></script>
+      
+        <script src="../../javascripts/mermaid.js"></script>
+      
+    
+  </body>
+</html>
