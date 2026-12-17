@@ -67,6 +67,7 @@ For agent-specific behavior, interfaces, workflows, and validation, see:
 
 - [Documentation Agent Documentation](../documentation-agent/index.md)
 - [Research Agent Documentation](../research-agent/index.md)
+- [Chatbot Agent Documentation](../chatbot-agent/index.md) — proposed agent design and planned verification.
 
 For the complete documentation portal, return to the [Project0 Documentation Home](../index.md).
 

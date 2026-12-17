@@ -1,8 +1,8 @@
 # Shared Data Models and Error Contracts
 
-**Version:** 0.9  
-**Owner:** Project0  
-**Last Updated:** 2026-09-11  
+**Version:** 0.10
+**Owner:** Project0
+**Last Updated:** 2026-12-17
 **Source Baseline:** `main` at `da217ae42f7ceeffc95a84c6baad3dc4376a18f9`
 
 ## Purpose and Authority
@@ -134,6 +134,63 @@ and directly returns the Research Workflow result.
 Only `RepositoryError` carries an explicit retryable flag. Validation has a
 severity taxonomy; other families use statuses, strings, or exceptions. UI
 layers translate failures into safe, actionable messages.
+
+### Proposed Chatbot Agent contracts
+
+The following extension is planned for roadmap Phases 15–18 and is not
+implementation evidence at the pinned source baseline. Detailed semantics
+remain in the [Chatbot Agent Interface Design](../chatbot-agent/Chatbot_Agent_Interface_Design.md).
+The proposed agent-owned model and protocol locations are
+`models/chatbot_models.py` and `interfaces/chatbot_interfaces.py`, beneath
+`src/project0/`. Existing shared model families are not changed by this proposal.
+
+| Proposed record family | Responsibility |
+| --- | --- |
+| Instance, revision, and source inventory | Identity, authorized source boundaries, provenance, and availability |
+| Preparation request and result | Effective settings, authorization, run identity, stage outcomes, and artifact references |
+| Dataset and evaluation | Example provenance, partition assignments, variant outcomes, metrics, denominators, and limitations |
+| Artifact reference and manifest | Scoped identity, schema/version, dependencies, integrity, and compatibility |
+| Acceptance record | Eligibility, explicit user decision, and activation outcome |
+| Inference and support assessment | Scoped conversation, original answer, evidence references, separate support outcome, and warnings |
+
+Preparation lifecycle distinguishes pending, running, completed,
+completed with warnings, failed, and cancelled. Cancellation requested is
+not confirmed cancellation. Preparation completion, evaluation eligibility,
+user acceptance, and active availability are separate facts. These logical
+states do not extend existing generic workflow enums automatically.
+Instance, revision, variant, conversation, and artifact identities must be
+validated at the agent boundary. Missing measurements are not zero values.
+
+Persistent chatbot artifacts require explicit versioned serialization and
+integrity/compatibility checks before reuse, activation, or inference.
+Manifests identify applicable source snapshots, model and encoder identities,
+effective settings, dependencies, and artifact ownership. Persistent artifacts
+are distinct from transient background-run records and existing Markdown
+artifact-location models. Persistence does not imply automatic run recovery
+or a universal platform serialization schema. Exact schemas and formats remain
+subject to implementation and feasibility verification.
+
+| Proposed boundary | Failure behavior |
+| --- | --- |
+| Request identity or authorization | Reject invalid scope or unauthorized access before affected operations |
+| Source acquisition | Report incomplete required sources and require explicit continuation authorization |
+| Dataset, provider, or execution | Record stage failures, rejected examples, and actual partial outcomes |
+| Artifact persistence and loading | Refuse affected reuse, activation, or inference on missing, corrupt, or incompatible artifacts |
+| Evaluation and acceptance | Refuse activation of ineligible configurations; preserve previously accepted revisions |
+| Cancellation | Report actual lifecycle state and confirmed outcome separately |
+| Answer support | Distinguish insufficient, conflicting, or outside-domain evidence from execution failure |
+
+Proposed error records identify the affected operation or stage, applicable
+run or instance identity, safe diagnostic information, and retryability where
+known. Credentials must not appear in errors, logs, or exports. Exact codes,
+exception mappings, and shared status mappings require repository inspection.
+No universal error envelope or changes to existing error enums are proposed.
+
+Verification must cover producer/consumer compatibility, serialization and
+reload, identity isolation, failure propagation, acceptance gating, and
+regression of existing agents. See the
+[Chatbot Agent Test Plan](../chatbot-agent/Chatbot_Agent_Test_Plan.md).
+No new contract is claimed to be implemented or verified.
 
 ## Constraints and Notes
 

@@ -1,8 +1,8 @@
 # Project Directory Structure
 
-**Version:** 0.11  
-**Owner:** Project0  
-**Last Updated:** 2026-09-19
+**Version:** 0.12
+**Owner:** Project0
+**Last Updated:** 2026-12-17
 
 ---
 
@@ -17,12 +17,18 @@ implementation authority; generated MkDocs/GitHub Pages output is not.
 
 ### High-level structure
 
+The tree retains the previously documented implementation structure and adds
+the drafted Chatbot Agent documentation directory. Its installation in the
+local repository has not been verified. Proposed implementation paths are
+listed separately below.
+
 ```text
 project0/
 ├── docs/
 │   ├── index.md
 │   ├── documentation-agent/
 │   ├── research-agent/
+│   ├── chatbot-agent/
 │   └── platform/
 ├── notebooks/
 │   └── Project0_Colab_Launcher.ipynb
@@ -59,6 +65,25 @@ project0/
 └── .gitignore
 ```
 
+### Chatbot Agent documentation
+
+The proposed documentation baseline consists of:
+
+```text
+docs/chatbot-agent/
+├── Chatbot_Agent_Architecture.md
+├── Chatbot_Agent_Charter.md
+├── Chatbot_Agent_Design.md
+├── Chatbot_Agent_Functional_Spec.md
+├── Chatbot_Agent_Interface_Design.md
+├── Chatbot_Agent_Testing_Guide.md
+├── Chatbot_Agent_Test_Plan.md
+├── Chatbot_Agent_Test_Results.md
+└── index.md
+```
+
+See the [Chatbot Agent documentation](../chatbot-agent/index.md).
+
 ### Directory responsibilities
 
 | Directory | Responsibility |
@@ -66,6 +91,7 @@ project0/
 | `docs/` | Authoritative Markdown and MkDocs source |
 | `docs/documentation-agent/` | Documentation Agent charter through test records |
 | `docs/research-agent/` | Research Agent charter through test records |
+| `docs/chatbot-agent/` | Drafted Chatbot Agent charter through test records |
 | `docs/platform/` | Shared platform design, contracts, and UI status data; project governance, environment, status, roadmap, and testing references |
 | `notebooks/` | Student-access launchers, including the Google Colab environment for the Project0 codebase |
 | `skills/` | Repository-local skill packages loaded by Skill Registry |
@@ -99,6 +125,33 @@ The Dashboard owns the shared shell/status and registers agent routes. Platform
 Dispatcher assembles dedicated workflows. The reusable Markdown/Link/MkDocs
 Validation Service serves documentation workflows; Research uses its own
 analysis/evaluation validation.
+
+### Planned Chatbot Agent implementation
+
+Following the existing agent ownership pattern, the following paths are
+proposed for implementation, subject to repository inspection:
+
+| Proposed path | Responsibility |
+| --- | --- |
+| `src/project0/agents/chatbot/` | Agent-specific services, providers, routes, views, templates, and CSS |
+| `src/project0/workflow/chatbot_workflow.py` | Chatbot workflow coordination |
+| `src/project0/models/chatbot_models.py` | Chatbot-specific typed records |
+| `src/project0/interfaces/chatbot_interfaces.py` | Chatbot-specific protocols |
+| `tests/unit/`, `tests/integration/`, `tests/acceptance/` | Chatbot tests within existing test layers |
+| `tests/test_data/` | Controlled Chatbot test fixtures |
+
+These paths are planning references, not evidence of implemented files. Exact
+module decomposition and generic shared-service changes will be determined
+during implementation. The Dashboard retains shared shell and status ownership;
+Chatbot-specific preparation, evaluation, and inference remain agent-owned.
+See the [Implementation Roadmap](Implementation_Roadmap.md) for sequencing.
+
+Generated source snapshots, datasets, embeddings, model adapters, evaluation
+records, and persistent chatbot state belong in a configurable agent-owned
+artifact location outside the tracked repository and authoritative source
+locations. The runtime layout is governed by the
+[Chatbot Agent Design](../chatbot-agent/Chatbot_Agent_Design.md), not by this
+repository inventory.
 
 ## Constraints and Notes
 

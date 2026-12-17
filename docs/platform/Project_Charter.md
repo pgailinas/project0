@@ -1,8 +1,8 @@
 # Project Charter
 
-**Version:** 0.3  
-**Owner:** Project0  
-**Last Updated:** 2026-09-11
+**Version:** 0.4
+**Owner:** Project0
+**Last Updated:** 2026-12-17
 
 ## 1. Purpose and Objectives
 
@@ -31,10 +31,11 @@ The expected outcome is a repeatable AI-native software engineering methodology 
 - Documentation generation and technical decision tracking.
 - CI/CD support, deployment guidance, and project-management assistance.
 - Reusable platform interfaces and Dashboard frameworks for Project0 services and AI agents.
+- Reusable domain-specific chatbot capabilities based on user-designated authoritative sources, including automated dataset preparation, knowledge retrieval, adaptation of existing language models, comparative evaluation, and conversational inference. See the [Chatbot Agent Charter](../chatbot-agent/Chatbot_Agent_Charter.md).
 
 ### Excluded from the initial release
 
-- Custom LLM development or foundation-model training.
+- Development of new foundation models or training language models from scratch. Adaptation and fine-tuning of existing models within approved agent scope are permitted.
 - Proprietary cloud infrastructure.
 - Enterprise governance features.
 - Commercial licensing.
@@ -73,5 +74,6 @@ Project0 is successful when it can:
 - Detect defects early through automated testing and continuous validation.
 - Maintain useful project documentation.
 - Support reuse across multiple future projects.
+- Support preparation, evaluation, and operation of domain-specific chatbots across multiple knowledge domains through reusable agent capabilities, subject to defined acceptance criteria.
 
 Relevant measures include time to MVP, human hours per feature, AI-generated code acceptance rate, automated test pass rate, defect escape rate, documentation coverage, and cost per completed feature.

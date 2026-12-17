@@ -1,8 +1,8 @@
 # Component Communication Design
 
-**Version:** 1.1  
-**Owner:** Project0  
-**Last Updated:** 2026-09-19  
+**Version:** 1.2
+**Owner:** Project0
+**Last Updated:** 2026-12-17
 **Source Baseline:** `main` at `eedad41a4a055ca79cdaf623a598103b5db902df`
 
 ## Executive Summary
@@ -15,6 +15,11 @@ shared services and directly invokes the Documentation and Research workflows;
 the generic `WorkflowEngine` orchestrates only generic task sequences and the
 context startup path. Human review and deterministic safeguards remain between
 model-generated documentation proposals and repository writes.
+
+The proposed Chatbot Agent extends this composition with separate preparation
+and inference paths, revision-scoped persistent artifacts, and AI/ML execution
+interfaces. The proposed additions below are not implementation evidence at
+the pinned source baseline.
 
 ## Purpose and Scope
 
@@ -104,6 +109,34 @@ definitions, loads selected instructions, and never executes or selects them.
 Only source-grounded Documentation proposal generation currently loads
 `strict-documentation-editor`; Research receives no registry.
 
+### Proposed Chatbot Agent composition
+
+The proposed dispatch path follows the existing dedicated-workflow pattern.
+The Dashboard retains the shared shell and agent-owned routes; the dispatcher
+assembles Chatbot Agent dependencies and delegates to agent-owned coordination.
+The generic engine need not orchestrate chatbot-specific stages.
+
+```mermaid
+flowchart TD
+    UI[Dashboard chatbot routes] --> D[Platform Dispatcher]
+    D --> C[Chatbot Agent coordination]
+    C --> P[Preparation and evaluation]
+    C --> I[Conversational inference]
+    P --> E[AI/ML provider and execution interfaces]
+    I --> E
+    P --> A[Revision-scoped artifact persistence]
+    I --> A
+```
+
+Existing reasoning and artifact-location services may be reused where their
+contracts suffice. Embedding, retrieval, adaptation, inference and execution
+capabilities require explicit interfaces; the existing structured reasoning
+contract does not establish these capabilities. Chatbot semantic retrieval
+does not replace the current Documentation Knowledge Service. Shared extensions
+shall remain generic and preserve existing agent contracts. See the
+[Chatbot Agent Architecture](../chatbot-agent/Chatbot_Agent_Architecture.md)
+and [Design](../chatbot-agent/Chatbot_Agent_Design.md).
+
 ## Interactions and Contracts
 
 Documentation Workflow coordinates context, reasoning, placement, validation,
@@ -139,6 +172,31 @@ knowledge, reasoning/provider, validation, artifacts, skills, Documentation,
 review/update/diff, and Research boundaries. Project0 does not route every call
 through the generic engine or normalize all results into one envelope.
 
+### Proposed Chatbot Agent interactions
+
+Preparation and evaluation submissions return control to the browser while
+agent-owned coordination reports run-scoped progress. Reuse of
+`BackgroundRunManager` is conditional on capability verification. Its existing
+queued/running/completed/failed states do not establish cancellation or durable
+execution. Cancellation requests and confirmed cancellation are distinct;
+agent lifecycle outcomes must not be inferred solely from manager completion.
+
+Preparation records effective configuration, source provenance, datasets,
+model and retrieval artifacts, and evaluation outcomes by instance and
+revision. Explicit acceptance activates only eligible configurations.
+Inference resolves and verifies the selected accepted revision and configuration
+without implicit preparation, retraining, or source expansion. Conversation
+state is scoped to the selected instance and configuration. Answer support
+assessment remains distinct from generation.
+
+Persistent artifacts and acceptance records are authoritative for prepared
+state across restarts; transient progress is not. Interrupted runs are
+reconciled as interrupted failures, not automatically resumed. Failed or
+cancelled replacement preparation preserves previously accepted revisions.
+Artifact access uses scoped identities rather than unrestricted paths.
+Detailed operation and lifecycle contracts belong in the
+[Chatbot Agent Interface Design](../chatbot-agent/Chatbot_Agent_Interface_Design.md).
+
 ## Configuration and Failure Behavior
 
 Dashboard composition recognizes `ollama` and `stub`, with agent-specific model
@@ -151,6 +209,17 @@ become `RepositoryError`; context and validation services aggregate supported
 errors; Reasoning Service converts supported provider/parsing failures; and
 workflow services may return their own failed states. Callers must honor each
 boundary instead of assuming exception-only or result-only behavior.
+
+### Proposed Chatbot Agent failure boundaries
+
+Provider capability, resource authorization, configuration, source acquisition,
+model execution, evaluation and artifact integrity failures are reported at
+the affected boundary. Unsupported capabilities do not silently substitute
+providers or configurations. Independent variant outcomes remain visible;
+failed or incompatible artifacts cannot become eligible for activation.
+External execution, including Colab, requires explicit authorization and
+recorded outcomes; no distributed execution capability is assumed. Errors
+shall avoid exposing credentials or unnecessary source content.
 
 ## Constraints and Verification
 
@@ -168,3 +237,13 @@ context/knowledge, reasoning, validation, locations, updates, Git differences,
 skills, Dashboard composition/routes, and assembled agent paths. Browser and
 live-provider checks require separate environments. This record describes
 source and test inventory at the baseline; it does not claim execution.
+
+### Proposed Chatbot Agent verification
+
+Verify dispatch and provider contracts, nonblocking submissions, run-scoped
+progress, cancellation outcomes, restart reconciliation, artifact integrity
+and reload, acceptance gating, conversation isolation, and regression of
+existing agent paths. The [Chatbot Agent Test Plan](../chatbot-agent/Chatbot_Agent_Test_Plan.md)
+owns detailed scenarios. Exact shared interface changes, execution transport,
+and storage mechanisms remain subject to repository inspection and feasibility
+verification. No Chatbot Agent implementation or test success is claimed.

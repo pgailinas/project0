@@ -1,8 +1,8 @@
 # Implementation Roadmap
 
-**Version:** 0.9  
-**Owner:** Project0  
-**Last Updated:** 2026-09-11
+**Version:** 0.10
+**Owner:** Project0
+**Last Updated:** 2026-12-17
 
 ---
 
@@ -26,7 +26,7 @@ dependency injection and test substitutes, human review before Documentation
 Workflow writes, separation of agent behavior from shared services,
 source-grounded documentation, and continuous validation.
 
-| Phase | Name | Repository-visible state at the pinned audit commit |
+| Phase | Name | Historical audit state or planned delivery state |
 | --- | --- | --- |
 | 1 | Foundation | Implemented |
 | 2 | Core Platform Services | Implemented |
@@ -42,9 +42,13 @@ source-grounded documentation, and continuous validation.
 | 12 | Documentation Agent Enhancement | Implemented |
 | 13 | Research Agent Context-Aware Literature Analysis | Implemented |
 | 14 | Project0 Agent Skills Foundation | Implemented; repository verification incomplete |
+| 15 | Chatbot Agent Foundation and Retrieval | Planned; not verified |
+| 16 | Chatbot Agent Dataset Generation and Model Adaptation | Planned; not verified |
+| 17 | Chatbot Agent Evaluation and Artifact Examination | Planned; not verified |
+| 18 | Chatbot Agent Integration and Generalization | Planned; not verified |
 
 The phase state is intentionally more precise than the earlier blanket term
-“completed.” Current source contains work corresponding to every phase, but the
+“completed.” The pinned audit identified source work corresponding to phases 1–14, but the
 pinned audit identified repository-level gaps and did not establish an
 all-phases-passing result.
 
@@ -90,6 +94,33 @@ Git/publication operations, external skill lifecycle management, and dynamic
 registration are absent; the Dashboard phase is stale; and implemented
 Documentation Consistency is not a default workflow validator.
 
+### Planned Chatbot Agent phases
+
+The Chatbot Agent owns phases 15–18, with shared platform changes limited to
+reviewed reusable contracts and services. The
+[Chatbot Agent Charter](../chatbot-agent/Chatbot_Agent_Charter.md),
+[Functional Specification](../chatbot-agent/Chatbot_Agent_Functional_Spec.md),
+and [Test Plan](../chatbot-agent/Chatbot_Agent_Test_Plan.md) govern scope and
+verification. These phases are proposed delivery boundaries, not a committed
+calendar or evidence of implementation.
+
+| Phase | Dependencies | Deliverables and exit evidence |
+| --- | --- | --- |
+| 15 | Reviewed platform baseline, source authorization, provider and storage contracts | Isolated instances and revisions, source snapshots and provenance, persistent retrieval artifacts, retrieval-based inference exercised with controlled fixtures; source, isolation, integrity and failure tests pass. Experimental inference is restricted to verification until acceptance. |
+| 16 | Phase 15; approved dataset and execution contracts; compatible model and device | Generated and validated reference datasets, frozen train/validation/held-out partitions, adaptation of existing models, fine-tuned and combined configurations; partition isolation, artifact compatibility and actual model/device feasibility demonstrated. |
+| 17 | Phase 16; approved scoring criteria and thresholds; frozen held-out evaluation basis | Common evaluation of all three configurations, separate answer-support assessment, persistent metrics and inspectable representations and applicable weights; evaluation integrity, reload and eligibility verified. No configuration activates without explicit user acceptance. |
+| 18 | Phase 17; reviewed Dashboard and dispatcher integration contracts | Complete Dashboard preparation, progress, cancellation, acceptance and conversation lifecycle; VideoQA and unrelated-domain demonstrations, instance isolation, existing-agent regression and applicable browser tests; all required agent validation evidence recorded. |
+
+Each phase includes applicable deterministic tests, documentation updates and
+review of shared-service impact. Dashboard integration may be developed
+incrementally; phase 18 verifies the complete lifecycle. Local CPU/GPU execution
+is preferred where feasible; external execution such as Colab requires explicit
+authorization. Model adaptation does not include foundation-model training from
+scratch. The six acceptance gates in the Chatbot Agent Test Plan remain
+independent of phase numbering; incomplete required coverage cannot establish
+full agent validation. Phase advancement requires its defined criteria to be
+satisfied, with unresolved gaps recorded rather than silently waived.
+
 ## Evidence and Dependencies
 
 The implemented dependency direction is:
@@ -130,6 +161,11 @@ Corrective priorities supported by the pinned audit are:
 6. Re-run compilation, pytest, and strict MkDocs and record exact results.
 7. Add CI only after its supported environment and gates are defined.
 
+The pinned-audit corrective priorities remain outstanding unless newer evidence
+establishes their disposition. Review them before extending shared platform
+services; resolve or explicitly accept applicable gaps before dependent phase
+verification.
+
 Potential future work—not current capability or a committed schedule—includes
 semantic/vector retrieval; durable workflow, review, research, and audit state;
 asynchronous/distributed workflows; more reasoning providers and agents;
@@ -137,6 +173,9 @@ expanded validation, security, performance, and benchmarking; shared Research
 Agent skill selection; external skill trust, installation, distribution, and
 lifecycle management; dynamic registration; authentication and roles;
 deployment automation; and CI/CD.
+
+The scoped semantic retrieval and durable chatbot artifacts planned in phases
+15–18 do not imply platform-wide durable state or distributed execution.
 
 The baseline is verified only when component contracts and applicable
 deterministic workflows pass; repository writes preserve review and safety;

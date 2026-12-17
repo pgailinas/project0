@@ -82,6 +82,17 @@ nav:
       - Research Agent Testing Guide: research-agent/Research_Agent_Testing_Guide.md
       - Research Agent Test Plan: research-agent/Research_Agent_Test_Plan.md
       - Research Agent Test Results: research-agent/Research_Agent_Test_Results.md
+  - Chatbot Agent:
+      - Overview: chatbot-agent/index.md
+      - Chatbot Agent Charter: chatbot-agent/Chatbot_Agent_Charter.md
+      - Chatbot Agent Functional Spec: chatbot-agent/Chatbot_Agent_Functional_Spec.md
+      - Chatbot Agent Architecture: chatbot-agent/Chatbot_Agent_Architecture.md
+      - Chatbot Agent Design: chatbot-agent/Chatbot_Agent_Design.md
+      - Chatbot Agent Interface Design: chatbot-agent/Chatbot_Agent_Interface_Design.md
+      - Chatbot Agent Testing Guide: chatbot-agent/Chatbot_Agent_Testing_Guide.md
+      - Chatbot Agent Test Plan: chatbot-agent/Chatbot_Agent_Test_Plan.md
+      - Chatbot Agent Test Results: chatbot-agent/Chatbot_Agent_Test_Results.md
+
 
 markdown_extensions:
   - attr_list

@@ -1,8 +1,8 @@
 # Implementation Status
 
-**Version:** 1.6  
-**Owner:** Project0  
-**Last Updated:** 2026-09-19  
+**Version:** 1.7
+**Owner:** Project0
+**Last Updated:** 2026-12-17
 **Source Baseline:** `main` at `0caecccde37ca8a0e1c02bb8014b4fe1da906d87`
 
 ---
@@ -20,6 +20,8 @@ Status terms mean:
   integration is absent or incomplete.
 - **Verification incomplete** — source or tests exist, but applicable validation
   was not shown to pass for the pinned commit.
+- **Planned; not verified** — future scope is documented; implementation and
+  executed verification have not been established.
 - **Not implemented** — no shared platform implementation was found.
 
 Implementation, test-source presence, and executed verification are separate
@@ -30,14 +32,16 @@ the platform display record reports the Dashboard's current test text.
 
 ## Current or Planned State
 
-**Latest named roadmap phase:** Phase 14 — Project0 Agent Skills Foundation  
-**Implementation state:** Source corresponding to Phases 1–14 is present  
-**Repository-wide verification state:** Complete regression not established for the current baseline  
+**Latest named roadmap phase:** Phase 18 — Chatbot Agent Integration and Generalization
+**Latest phase with recorded implementation evidence:** Phase 14 — Project0 Agent Skills Foundation
+**Implementation state:** Source corresponding to Phases 1–14 is present
+**Repository-wide verification state:** Complete regression not established for the current baseline
 
-The complete phase register below presents Phases 1–14 in roadmap order,
+The complete phase register below presents Phases 1–18 in roadmap order,
 including Phase 12 — Documentation Agent Enhancement. Current defects and
 incomplete verification prevent an unconditional all-phases-complete and
-verified claim.
+verified claim. Phases 15–18 are planning additions dated 2026-12-17;
+they do not change the pinned source audit or establish a new evidence commit.
 
 | Phase | Capability | Current state |
 | --- | --- | --- |
@@ -55,6 +59,10 @@ verified claim.
 | 12 | Documentation Agent Enhancement | Implemented |
 | 13 | Research Agent Context-Aware Literature Analysis | Implemented |
 | 14 | Project0 Agent Skills Foundation | Implemented; verification incomplete |
+| 15 | Chatbot Agent Foundation and Retrieval | Planned; not verified |
+| 16 | Chatbot Agent Dataset Generation and Model Adaptation | Planned; not verified |
+| 17 | Chatbot Agent Evaluation and Artifact Examination | Planned; not verified |
+| 18 | Chatbot Agent Integration and Generalization | Planned; not verified |
 
 ### Shared platform
 
@@ -104,6 +112,23 @@ stubs; Dashboard submission uses a process-local background run; no durable
 research-session store exists; and the shared Skill Registry
 is not passed to the Research Workflow.
 
+### Chatbot Agent
+
+The [Chatbot Agent](../chatbot-agent/index.md) is a proposed capability covered
+by Phases 15–18. Its documentation defines source preparation, isolated
+chatbot instances and revisions, generated and validated reference datasets,
+retrieval-based, fine-tuned and combined configurations, comparative evaluation,
+artifact persistence and examination, explicit acceptance, and conversational
+inference through the shared Dashboard.
+
+These are planned capabilities, not findings from the pinned source baseline.
+VideoQA is the initial validation domain; a second unrelated domain is planned.
+No Chatbot Agent implementation, live model feasibility, or executed verification
+has been established in this update. The agent's
+[Test Results](../chatbot-agent/Chatbot_Agent_Test_Results.md) records the
+pre-implementation baseline of 44 planned scenarios, none executed, and six
+acceptance gates, none verified. These are planning counts, not pytest results.
+
 ### Agent Skills
 
 Implemented skill support includes repository-local `SKILL.md` files, immutable
@@ -124,6 +149,9 @@ and live-provider execution are separate gates and are not established by that
 count.
 
 Browser tests import Playwright and use pytest browser fixtures, but the browser dependencies are absent from `pyproject.toml`.
+
+The December planning update does not re-audit the pinned source baseline or
+carry historical test results forward to a new commit.
 
 ## Gaps and Priorities
 
@@ -146,14 +174,19 @@ Verified gaps and current operational boundaries are:
 Immediate priorities are to decide and align the default validator set; make
 the Dashboard phase authoritative; define the Playwright environment; and add CI only after its environment and gates are defined.
 
+Chatbot Agent development remains subject to the roadmap dependencies and
+verification gates. Shared semantic retrieval, persistence, execution and
+Dashboard integration require compatibility review; existing gaps are not
+resolved by adding planned phases.
+
 ## Update Rules
 
 When updating this status:
 
 - identify the exact evidence commit or repository state;
 - separate implementation, test inventory, and executed verification;
-- preserve the complete Phase 1–14 register and keep names aligned with the
-  roadmap;
+- preserve the complete phase register, including historical Phases 1–14, and
+  keep names aligned with the roadmap;
 - never carry test counts forward to a changed commit;
 - record unavailable tools, skipped checks, and live-provider checks explicitly;
 - update PDF/ODS companions separately if they remain in use; and

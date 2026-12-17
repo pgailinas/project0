@@ -1,8 +1,8 @@
 # Development Environment
 
-**Version:** 0.8  
-**Owner:** Project0  
-**Last Updated:** 2026-09-19
+**Version:** 0.9
+**Owner:** Project0
+**Last Updated:** 2026-12-17
 
 ---
 
@@ -130,6 +130,70 @@ stop Project0; use the notebook's stop step or delete the runtime when finished.
 directories, selected root files, and package initializers. It raises
 `StartupValidationError` but does not verify dependencies, compilation, Git
 state, tests, MkDocs, Ollama/models, or provider connectivity.
+
+### Proposed Chatbot Agent environment
+
+The following extensions are planned for Phases 15–18 and are not part of the
+verified installation baseline. See the [Chatbot Agent Design](../chatbot-agent/Chatbot_Agent_Design.md)
+and [Testing Guide](../chatbot-agent/Chatbot_Agent_Testing_Guide.md) for
+agent-specific design and verification procedures.
+
+| Candidate dependency | Proposed responsibility |
+| --- | --- |
+| Sentence Transformers | Pretrained text embedding generation |
+| NumPy | Dense representation processing and cosine retrieval |
+| PyTorch | Model adaptation and tensor processing |
+| Hugging Face Transformers | Existing language-model loading, adaptation, and inference |
+| PEFT | Parameter-efficient adaptation using LoRA |
+
+Prefer optional Chatbot Agent dependencies declared in `pyproject.toml` after
+feasibility testing. Keep existing installation commands and agent defaults
+unchanged. Verify the base installation without optional AI/ML packages and
+verify the expanded installation in a separate Conda environment before
+adopting dependency changes. Exact package versions, installation extras,
+model identities, licensing, and compatible driver/framework combinations
+remain to be established. Do not assume that an Ollama model is directly
+compatible with a Transformers training checkpoint or adapter.
+
+#### Local execution and feasibility
+
+The NVIDIA T1000 is the initial local GPU target, not a qualified training
+configuration. Use bounded CPU tests for deterministic behavior where practical.
+Before live execution, inspect the actual GPU memory, driver, framework CUDA
+availability, and model/workload requirements. With the applicable tools and
+candidate dependencies installed, example diagnostics are:
+
+```bash
+nvidia-smi
+python -m pip check
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
+```
+
+These diagnostics do not establish training feasibility. Qualify a small model
+and bounded workload before scaling. Record effective device, model revision,
+precision, dependency versions, resource use, and execution outcome. CPU or
+explicitly authorized Colab execution may be used when local resources are
+insufficient; do not silently substitute devices or models. No new runtime
+settings or default model names are established by this proposal.
+
+#### Authorized Colab execution and artifact retention
+
+The existing Colab launcher remains unchanged. Proposed Chatbot Agent remote
+execution uses explicitly approved input/output artifact packages with
+manifests, rather than assuming automatic remote orchestration. Record the
+remote runtime, actual GPU, dependencies, model identities, and execution
+configuration. Obtain authorization before transferring source content or
+other artifacts externally. The existing public tunnel is not an authenticated
+service and must not be treated as a secure channel for private chatbot data.
+
+Retain required datasets, embeddings, adapter checkpoints, evaluation records,
+and manifests in an approved persistent artifact location outside the tracked
+repository and authoritative source locations. Export required Colab artifacts
+before runtime deletion; temporary `/content` storage is not durable. Verify
+integrity and model/schema compatibility before importing or activating returned
+artifacts. Do not commit generated model artifacts, private source snapshots,
+credentials, or training data. Local acceptance remains explicit and separate
+from remote execution success.
 
 ### Git, editor, and local output
 

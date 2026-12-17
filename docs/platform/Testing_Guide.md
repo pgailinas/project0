@@ -1,8 +1,8 @@
 # Testing Guide
 
-**Version:** 0.9  
-**Owner:** Project0  
-**Last Updated:** 2026-09-11
+**Version:** 0.10
+**Owner:** Project0
+**Last Updated:** 2026-12-17
 
 ## 1. Purpose and Scope
 
@@ -88,6 +88,37 @@ python -m pytest \
 ```
 
 `--ui-slowmo` defaults to 0 and rejects negatives. It is an observation aid, not synchronization.
+
+### Proposed Chatbot Agent verification
+
+The planned Chatbot Agent follows the existing unit, integration, and browser
+acceptance organization. Its [Testing Guide](../chatbot-agent/Chatbot_Agent_Testing_Guide.md)
+and [Test Plan](../chatbot-agent/Chatbot_Agent_Test_Plan.md) define agent-specific
+procedures and acceptance gates. Suite paths and commands remain provisional
+until implementation.
+
+Deterministic regression shall isolate model, embedding, training, retrieval,
+network, and external execution boundaries with contract-correct substitutes
+where applicable. Use temporary artifact roots and bounded non-sensitive
+fixtures. Verify shared Dashboard registration, routing, lifecycle presentation,
+and preservation of Documentation and Research Agent behavior. Optional AI/ML
+dependencies shall not prevent existing agent regression from running.
+
+Live verification shall separately establish local CPU/GPU or authorized Colab
+feasibility, dataset integrity and partition isolation, artifact persistence and
+reload compatibility, and comparative model evaluation. Use the same held-out
+evaluation set for the supported configurations and approve evaluation criteria
+before evaluation. Record actual execution environments, model and dataset
+identities, resource use, and limitations. Verify instance isolation and that
+failed or unaccepted revisions cannot replace an accepted configuration.
+
+Software regression, live feasibility, model evaluation, and configuration
+acceptance are distinct evidence types. A passing stub suite does not establish
+model quality or GPU feasibility; a successful model evaluation does not replace
+platform regression. Record agent-specific evidence in
+[Chatbot Agent Test Results](../chatbot-agent/Chatbot_Agent_Test_Results.md)
+and summarize platform validation in Project0 Validation Status. These are
+planned requirements, not evidence of implemented tests or executed results.
 
 ### Integrity and change procedure
 

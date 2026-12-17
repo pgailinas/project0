@@ -4,7 +4,7 @@
 
 Project0 is a local-first, documentation-centered Python platform for building, evaluating, and maintaining specialized AI-assisted workflows.
 
-This documentation site is organized into three primary deliverables. Each deliverable has its own overview page and detailed supporting documents.
+This documentation site is organized into four primary deliverables. Each deliverable has its own overview page and detailed supporting documents.
 
 ## Run Project0
 
@@ -37,6 +37,12 @@ The Research Agent documentation covers research requests, literature discovery,
 
 [Open Research Agent Documentation](research-agent/index.md)
 
+### Chatbot Agent
+
+The Chatbot Agent documentation covers the proposed document-driven chatbot design, source preparation, generated training datasets, semantic retrieval, model adaptation, evaluation, persistent artifacts, conversational inference, and planned verification.
+
+[Open Chatbot Agent Documentation](chatbot-agent/index.md)
+
 ## Project0 at a Glance
 
 Project0 currently provides shared services for repository access, context construction, reasoning-provider integration, validation, workflow coordination, Agent Skills, and browser-based agent interfaces.
@@ -45,6 +51,10 @@ The implemented agents are:
 
 - **Documentation Agent** — controlled, source-grounded documentation maintenance with review and validation.
 - **Research Agent** — multi-source literature discovery, relevance evaluation, structured analysis, and research-direction synthesis.
+
+The planned agent is:
+
+- **Chatbot Agent** — reusable, document-driven conversational question answering with retrieval, model adaptation, and evaluation. Implementation and validation are pending.
 
 Executable source, tests, templates, and configuration are authoritative for implemented behavior. Documentation should remain synchronized with the implementation.
 
@@ -64,4 +74,4 @@ For a new Project0 user or developer:
 
 ## Source of Truth
 
-The Project0 source repository is the implementation source of truth. Documentation should describe verified current behavior and should avoid introducing architecture, capabilities, or status not supported by the implementation.
+The Project0 source repository is the implementation source of truth. Documentation should distinguish verified current behavior from explicitly identified proposed designs and planned capabilities, and should avoid implementation or validation claims not supported by the repository.
