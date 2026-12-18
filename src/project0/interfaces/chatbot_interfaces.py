@@ -10,17 +10,26 @@
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Mapping, Protocol
 
 from project0.models.chatbot_models import (
     ChatbotError,
     ChatbotInstance,
     ChatbotLifecycleStatus,
     ChatbotRevision,
-    SourceAcquisitionRequest,
-    SourceAcquisitionResult,
     CreateChatbotInstanceRequest,
     CreateChatbotRevisionRequest,
+    DocumentProcessingRequest,
+    DocumentProcessingResult,
+    EmbeddingExamination,
+    EmbeddingGenerationRequest,
+    EmbeddingGenerationResult,
+    EmbeddingProviderRequest,
+    EmbeddingProviderResponse,
+    EmbeddingRepresentation,
+    QueryEmbeddingRequest,
+    SourceAcquisitionRequest,
+    SourceAcquisitionResult,
 )
 
 
@@ -34,6 +43,7 @@ class ChatbotInstanceServiceProtocol(Protocol):
         """Create an independently identified chatbot instance."""
 
         ...
+
     def get_instance(self, instance_id: str) -> ChatbotInstance:
         """Return one chatbot instance or report a structured error."""
 
@@ -98,5 +108,60 @@ class ChatbotSourceAcquisitionServiceProtocol(Protocol):
         request: SourceAcquisitionRequest,
     ) -> SourceAcquisitionResult:
         """Acquire explicitly authorized sources for one revision."""
+
+        ...
+
+
+class ChatbotDocumentProcessingServiceProtocol(Protocol):
+    """Interface for deterministic extraction and chunking."""
+
+    def process(
+        self,
+        request: DocumentProcessingRequest,
+    ) -> DocumentProcessingResult:
+        """Extract, normalize, and chunk acquired source snapshots."""
+
+        ...
+
+
+class ChatbotEmbeddingProviderProtocol(Protocol):
+    """Interface implemented by live and deterministic embedding providers."""
+
+    def embed(
+        self, request: EmbeddingProviderRequest
+    ) -> EmbeddingProviderResponse:
+        """Generate representations without truncating provider inputs."""
+
+        ...
+
+
+class ChatbotEmbeddingServiceProtocol(Protocol):
+    """Interface for scoped generation and representation examination."""
+
+    def generate_documents(
+        self, request: EmbeddingGenerationRequest
+    ) -> EmbeddingGenerationResult:
+        """Embed processed document chunks in configurable batches."""
+
+        ...
+
+    def generate_query(
+        self, request: QueryEmbeddingRequest
+    ) -> EmbeddingGenerationResult:
+        """Embed a query in one instance and revision scope."""
+
+        ...
+
+    def examine(
+        self, representation: EmbeddingRepresentation
+    ) -> EmbeddingExamination:
+        """Return vector statistics and provenance."""
+
+        ...
+
+    def export(
+        self, representation: EmbeddingRepresentation
+    ) -> Mapping[str, object]:
+        """Return a serializable representation examination."""
 
         ...

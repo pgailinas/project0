@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
+import math
 from types import MappingProxyType
 from typing import Mapping
 from uuid import uuid4
@@ -50,6 +51,12 @@ class ChatbotErrorCode(StrEnum):
     IDENTITY_MISMATCH = "identity_mismatch"
     SOURCE_BOUNDARY_VIOLATION = "source_boundary_violation"
     SOURCE_INACCESSIBLE = "source_inaccessible"
+    UNSUPPORTED_DOCUMENT_FORMAT = "unsupported_document_format"
+    DOCUMENT_EXTRACTION_FAILED = "document_extraction_failed"
+    EMPTY_DOCUMENT = "empty_document"
+    EMBEDDING_CONTEXT_LIMIT = "embedding_context_limit"
+    EMBEDDING_PROVIDER_FAILURE = "embedding_provider_failure"
+    INVALID_EMBEDDING = "invalid_embedding"
 
 
 class ChatbotSourceType(StrEnum):
@@ -66,6 +73,54 @@ class SourceAcquisitionStatus(StrEnum):
     COMPLETED = "completed"
     PARTIAL = "partial"
     FAILED = "failed"
+
+
+class ChatbotDocumentFormat(StrEnum):
+    """Document formats supported by the processing service."""
+
+    MARKDOWN = "markdown"
+    TEXT = "text"
+    HTML = "html"
+    PDF = "pdf"
+
+
+class DocumentProcessingStatus(StrEnum):
+    """Aggregate outcomes for one document processing request."""
+
+    COMPLETED = "completed"
+    PARTIAL = "partial"
+    FAILED = "failed"
+
+
+class EmbeddingInputType(StrEnum):
+    """Semantic purpose assigned to embedding input text."""
+
+    DOCUMENT = "document"
+    QUERY = "query"
+
+
+class EmbeddingGenerationStatus(StrEnum):
+    """Aggregate outcomes for one embedding generation request."""
+
+    COMPLETED = "completed"
+    PARTIAL = "partial"
+    FAILED = "failed"
+
+
+class EmbeddingProviderFailureCode(StrEnum):
+    """Failures exposed by an embedding provider implementation."""
+
+    CONTEXT_LIMIT = "context_limit"
+    REQUEST_FAILED = "request_failed"
+    INVALID_RESPONSE = "invalid_response"
+
+
+class EmbeddingNormalizationBehavior(StrEnum):
+    """Provider-declared behavior without imposing a similarity metric."""
+
+    UNKNOWN = "unknown"
+    RETURNS_NORMALIZED = "returns_normalized"
+    MAY_RETURN_UNNORMALIZED = "may_return_unnormalized"
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,6 +275,414 @@ class SourceAcquisitionResult:
             snapshot.duplicate_of_source_id is not None
             for snapshot in self.snapshots
         )
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentProcessingConfig:
+    """Deterministic character-based chunking configuration."""
+
+    maximum_chunk_characters: int = 2000
+    overlap_characters: int = 200
+
+    def __post_init__(self) -> None:
+        if self.maximum_chunk_characters < 1:
+            raise ValueError("Maximum chunk characters must be positive.")
+        if self.overlap_characters < 0:
+            raise ValueError("Chunk overlap cannot be negative.")
+        if self.overlap_characters >= self.maximum_chunk_characters:
+            raise ValueError(
+                "Chunk overlap must be smaller than the maximum chunk size."
+            )
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentProvenanceSpan:
+    """Location metadata for a range of normalized document text."""
+
+    start_offset: int
+    end_offset: int
+    section: str | None = None
+    page_number: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.start_offset < 0 or self.end_offset <= self.start_offset:
+            raise ValueError("Document provenance span is invalid.")
+        if self.page_number is not None and self.page_number < 1:
+            raise ValueError("Document page number must be positive.")
+
+
+@dataclass(frozen=True, slots=True)
+class ProcessedChatbotDocument:
+    """Normalized text extracted from one acquired source snapshot."""
+
+    document_id: str
+    instance_id: str
+    revision_id: str
+    source_id: str
+    source_content_sha256: str
+    document_format: ChatbotDocumentFormat
+    normalized_text: str
+    normalized_content_sha256: str
+    provenance_spans: tuple[DocumentProvenanceSpan, ...]
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.document_id, "Document identifier")
+        _require_nonblank(self.instance_id, "Chatbot instance identifier")
+        _require_nonblank(self.revision_id, "Chatbot revision identifier")
+        _require_nonblank(self.source_id, "Source identifier")
+        _require_nonblank(self.normalized_text, "Normalized document text")
+        if len(self.source_content_sha256) != 64:
+            raise ValueError("Source content hash must be a SHA-256 digest.")
+        if len(self.normalized_content_sha256) != 64:
+            raise ValueError("Normalized content hash must be a SHA-256 digest.")
+        if not self.provenance_spans:
+            raise ValueError("Processed document requires provenance spans.")
+
+
+@dataclass(frozen=True, slots=True)
+class ChatbotDocumentChunk:
+    """One bounded document range with source provenance."""
+
+    chunk_id: str
+    document_id: str
+    instance_id: str
+    revision_id: str
+    source_id: str
+    chunk_index: int
+    text: str
+    start_offset: int
+    end_offset: int
+    sections: tuple[str, ...] = ()
+    page_numbers: tuple[int, ...] = ()
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.chunk_id, "Chunk identifier")
+        _require_nonblank(self.document_id, "Document identifier")
+        _require_nonblank(self.instance_id, "Chatbot instance identifier")
+        _require_nonblank(self.revision_id, "Chatbot revision identifier")
+        _require_nonblank(self.source_id, "Source identifier")
+        _require_nonblank(self.text, "Chunk text")
+        if self.chunk_index < 0:
+            raise ValueError("Chunk index cannot be negative.")
+        if self.start_offset < 0 or self.end_offset <= self.start_offset:
+            raise ValueError("Chunk text offsets are invalid.")
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentProcessingRequest:
+    """Request to process acquired snapshots for one chatbot revision."""
+
+    instance_id: str
+    revision_id: str
+    snapshots: tuple[ChatbotSourceSnapshot, ...]
+    config: DocumentProcessingConfig = field(
+        default_factory=DocumentProcessingConfig
+    )
+    request_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.instance_id, "Chatbot instance identifier")
+        _require_nonblank(self.revision_id, "Chatbot revision identifier")
+        _require_nonblank(self.request_id, "Request identifier")
+        if not self.snapshots:
+            raise ValueError("At least one source snapshot is required.")
+        for snapshot in self.snapshots:
+            if (
+                snapshot.instance_id != self.instance_id
+                or snapshot.revision_id != self.revision_id
+            ):
+                raise ValueError(
+                    "Source snapshot identity does not match the request."
+                )
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentProcessingFailure:
+    """One acquired source that could not be processed."""
+
+    source_id: str
+    error: ChatbotError
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.source_id, "Source identifier")
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentProcessingResult:
+    """Processed documents, chunks, and explicit failures."""
+
+    request_id: str
+    instance_id: str
+    revision_id: str
+    status: DocumentProcessingStatus
+    documents: tuple[ProcessedChatbotDocument, ...] = ()
+    chunks: tuple[ChatbotDocumentChunk, ...] = ()
+    failures: tuple[DocumentProcessingFailure, ...] = ()
+    completed_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.request_id, "Request identifier")
+        _require_nonblank(self.instance_id, "Chatbot instance identifier")
+        _require_nonblank(self.revision_id, "Chatbot revision identifier")
+        if self.status is DocumentProcessingStatus.COMPLETED and self.failures:
+            raise ValueError(
+                "Completed document processing cannot contain failures."
+            )
+        if self.status is DocumentProcessingStatus.PARTIAL and (
+            not self.documents or not self.failures
+        ):
+            raise ValueError(
+                "Partial document processing requires outputs and failures."
+            )
+        if self.status is DocumentProcessingStatus.FAILED:
+            if self.documents or self.chunks:
+                raise ValueError(
+                    "Failed document processing cannot contain outputs."
+                )
+            if not self.failures:
+                raise ValueError(
+                    "Failed document processing requires failures."
+                )
+
+
+@dataclass(frozen=True, slots=True)
+class EmbeddingConfiguration:
+    """Runtime configuration for embedding generation."""
+
+    model_name: str = "nomic-embed-text"
+    endpoint_url: str = "http://127.0.0.1:11434/api/embed"
+    timeout_seconds: float = 120.0
+    batch_size: int = 32
+    normalization_tolerance: float = 1e-6
+    provider_normalization_behavior: EmbeddingNormalizationBehavior = (
+        EmbeddingNormalizationBehavior.UNKNOWN
+    )
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.model_name, "Embedding model name")
+        _require_nonblank(self.endpoint_url, "Embedding endpoint URL")
+        if self.timeout_seconds <= 0:
+            raise ValueError("Embedding timeout must be positive.")
+        if self.batch_size < 1:
+            raise ValueError("Embedding batch size must be positive.")
+        if self.normalization_tolerance < 0:
+            raise ValueError("Normalization tolerance cannot be negative.")
+
+
+@dataclass(frozen=True, slots=True)
+class EmbeddingProviderRequest:
+    """One provider call for purpose-specific embedding inputs."""
+
+    inputs: tuple[str, ...]
+    input_type: EmbeddingInputType
+    model_name: str
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.model_name, "Embedding model name")
+        if not self.inputs:
+            raise ValueError("At least one embedding input is required.")
+        for input_text in self.inputs:
+            _require_nonblank(input_text, "Embedding input")
+
+
+@dataclass(frozen=True, slots=True)
+class EmbeddingProviderResponse:
+    """Vectors and available execution metadata returned by a provider."""
+
+    model_name: str
+    vectors: tuple[tuple[float, ...], ...]
+    normalization_behavior: EmbeddingNormalizationBehavior = (
+        EmbeddingNormalizationBehavior.UNKNOWN
+    )
+    pre_normalization_l2_norms: tuple[float | None, ...] = ()
+    duration_seconds: float | None = None
+    input_token_count: int | None = None
+    metadata: Mapping[str, object] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.model_name, "Embedding model name")
+        if self.duration_seconds is not None and self.duration_seconds < 0:
+            raise ValueError("Embedding duration cannot be negative.")
+        if self.input_token_count is not None and self.input_token_count < 0:
+            raise ValueError("Embedding token count cannot be negative.")
+        if not self.pre_normalization_l2_norms:
+            object.__setattr__(
+                self,
+                "pre_normalization_l2_norms",
+                (None,) * len(self.vectors),
+            )
+        elif len(self.pre_normalization_l2_norms) != len(self.vectors):
+            raise ValueError(
+                "Pre-normalization norms must align with provider vectors."
+            )
+        for norm in self.pre_normalization_l2_norms:
+            if norm is not None and (norm <= 0 or not math.isfinite(norm)):
+                raise ValueError(
+                    "Pre-normalization norms must be finite and positive."
+                )
+        object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
+
+
+@dataclass(frozen=True, slots=True)
+class EmbeddingGenerationRequest:
+    """Request to embed processed chunks for one chatbot revision."""
+
+    instance_id: str
+    revision_id: str
+    chunks: tuple[ChatbotDocumentChunk, ...]
+    request_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.instance_id, "Chatbot instance identifier")
+        _require_nonblank(self.revision_id, "Chatbot revision identifier")
+        _require_nonblank(self.request_id, "Request identifier")
+        if not self.chunks:
+            raise ValueError("At least one document chunk is required.")
+        for chunk in self.chunks:
+            if (chunk.instance_id, chunk.revision_id) != (
+                self.instance_id,
+                self.revision_id,
+            ):
+                raise ValueError("Document chunk identity does not match request.")
+
+
+@dataclass(frozen=True, slots=True)
+class QueryEmbeddingRequest:
+    """Request to embed a query within one chatbot revision scope."""
+
+    instance_id: str
+    revision_id: str
+    query: str
+    request_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.instance_id, "Chatbot instance identifier")
+        _require_nonblank(self.revision_id, "Chatbot revision identifier")
+        _require_nonblank(self.query, "Embedding query")
+        _require_nonblank(self.request_id, "Request identifier")
+
+
+@dataclass(frozen=True, slots=True)
+class EmbeddingRepresentation:
+    """Validated vector with complete scope and input provenance."""
+
+    representation_id: str
+    instance_id: str
+    revision_id: str
+    input_type: EmbeddingInputType
+    model_name: str
+    vector: tuple[float, ...]
+    source_text: str
+    normalized: bool
+    l2_norm: float
+    provider_normalization_behavior: EmbeddingNormalizationBehavior
+    pre_normalization_l2_norm: float | None = None
+    source_id: str | None = None
+    document_id: str | None = None
+    chunk_id: str | None = None
+    chunk_index: int | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.representation_id, "Representation identifier")
+        _require_nonblank(self.instance_id, "Chatbot instance identifier")
+        _require_nonblank(self.revision_id, "Chatbot revision identifier")
+        _require_nonblank(self.model_name, "Embedding model name")
+        _require_nonblank(self.source_text, "Embedding source text")
+        if not self.vector:
+            raise ValueError("Embedding vector cannot be empty.")
+        if self.l2_norm <= 0 or not math.isfinite(self.l2_norm):
+            raise ValueError("Embedding L2 norm must be finite and positive.")
+        if (
+            self.pre_normalization_l2_norm is not None
+            and (
+                self.pre_normalization_l2_norm <= 0
+                or not math.isfinite(self.pre_normalization_l2_norm)
+            )
+        ):
+            raise ValueError(
+                "Pre-normalization L2 norm must be finite and positive."
+            )
+        if self.input_type is EmbeddingInputType.DOCUMENT:
+            if not self.source_id or not self.document_id or not self.chunk_id:
+                raise ValueError("Document embedding requires source provenance.")
+            if self.chunk_index is None or self.chunk_index < 0:
+                raise ValueError("Document embedding requires a chunk index.")
+
+    @property
+    def dimensionality(self) -> int:
+        """Return vector dimensionality without provider assumptions."""
+
+        return len(self.vector)
+
+
+@dataclass(frozen=True, slots=True)
+class EmbeddingGenerationFailure:
+    """One input for which no valid representation was generated."""
+
+    error: ChatbotError
+    source_text: str
+    source_id: str | None = None
+    document_id: str | None = None
+    chunk_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class EmbeddingGenerationResult:
+    """Representations and explicit failures from an embedding operation."""
+
+    request_id: str
+    instance_id: str
+    revision_id: str
+    model_name: str
+    status: EmbeddingGenerationStatus
+    representations: tuple[EmbeddingRepresentation, ...] = ()
+    failures: tuple[EmbeddingGenerationFailure, ...] = ()
+    duration_seconds: float | None = None
+    input_token_count: int | None = None
+    completed_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+    def __post_init__(self) -> None:
+        for value, description in (
+            (self.request_id, "Request identifier"),
+            (self.instance_id, "Chatbot instance identifier"),
+            (self.revision_id, "Chatbot revision identifier"),
+            (self.model_name, "Embedding model name"),
+        ):
+            _require_nonblank(value, description)
+        if self.status is EmbeddingGenerationStatus.COMPLETED and self.failures:
+            raise ValueError("Completed embedding generation cannot have failures.")
+        if self.status is EmbeddingGenerationStatus.PARTIAL and (
+            not self.representations or not self.failures
+        ):
+            raise ValueError("Partial generation requires outputs and failures.")
+        if self.status is EmbeddingGenerationStatus.FAILED and (
+            self.representations or not self.failures
+        ):
+            raise ValueError("Failed generation requires failures and no outputs.")
+
+
+@dataclass(frozen=True, slots=True)
+class EmbeddingExamination:
+    """Inspectable vector values, statistics, and provenance."""
+
+    representation_id: str
+    vector: tuple[float, ...]
+    dimensionality: int
+    minimum: float
+    maximum: float
+    mean: float
+    l2_norm: float
+    normalized: bool
+    provider_normalization_behavior: EmbeddingNormalizationBehavior
+    pre_normalization_l2_norm: float | None
+    model_name: str
+    source_text: str
+    instance_id: str
+    revision_id: str
+    source_id: str | None
+    document_id: str | None
+    chunk_id: str | None
 
 
 @dataclass(frozen=True, slots=True)

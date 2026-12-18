@@ -164,12 +164,21 @@ Focused Chatbot foundation unit:
 ```bash
 python -m pytest tests/unit/agents/chatbot/test_chatbot_instance_service.py -v
 python -m pytest tests/unit/agents/chatbot/test_source_acquisition_service.py -v
+python -m pytest tests/unit/agents/chatbot/test_document_processing_service.py -v
+python -m pytest tests/unit/agents/chatbot/test_embedding_providers.py -v
+python -m pytest tests/unit/agents/chatbot/test_embedding_service.py -v
 ```
 
 These tests cover Increment 15.2 instance and revision foundations and
-Increment 15.3 bounded source acquisition, provenance, duplicate detection,
-partial outcomes, and identity isolation. They do not exercise extraction and
-chunking, retrieval, inference, model preparation, or Dashboard integration.
+Increment 15.3 bounded source acquisition and Increment 15.4a deterministic
+document extraction, normalization, chunking, provenance, partial outcomes,
+and identity isolation. Increment 15.4b adds deterministic and mocked Ollama
+embedding generation, validation, provenance, failure, and examination tests.
+They also verify preservation of normalized and unnormalized provider vectors,
+returned L2 magnitude, provider normalization behavior, and explicit absence of
+pre-normalization magnitude when it is not exposed.
+These unit tests do not call a live Ollama service or exercise retrieval,
+inference, model preparation, or Dashboard integration.
 
 ## 8. Browser Acceptance
 
@@ -246,6 +255,9 @@ python -m pytest tests/unit/agents/documentation/test_documentation_agent_ui_ser
 python -m pytest tests/unit/agents/documentation/test_documentation_agent_view_models.py -v
 python -m pytest tests/unit/agents/chatbot/test_chatbot_instance_service.py -v
 python -m pytest tests/unit/agents/chatbot/test_source_acquisition_service.py -v
+python -m pytest tests/unit/agents/chatbot/test_document_processing_service.py -v
+python -m pytest tests/unit/agents/chatbot/test_embedding_providers.py -v
+python -m pytest tests/unit/agents/chatbot/test_embedding_service.py -v
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_approval_acceptance.py -v
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_request_acceptance.py -v
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_review_acceptance.py -v

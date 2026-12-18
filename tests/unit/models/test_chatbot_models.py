@@ -14,6 +14,7 @@ from project0.models.chatbot_models import (
     ChatbotSourceType,
     CreateChatbotInstanceRequest,
     CreateChatbotRevisionRequest,
+    DocumentProcessingConfig,
     SourceAcquisitionRequest,
 )
 
@@ -138,4 +139,14 @@ def test_source_request_rejects_duplicate_source_ids() -> None:
             instance_id="instance-1",
             revision_id="revision-1",
             sources=(first, second),
+        )
+
+
+def test_document_processing_config_rejects_invalid_overlap() -> None:
+    """Require overlap to remain smaller than the chunk size."""
+
+    with pytest.raises(ValueError, match="smaller than"):
+        DocumentProcessingConfig(
+            maximum_chunk_characters=100,
+            overlap_characters=100,
         )
