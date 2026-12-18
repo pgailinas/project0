@@ -259,11 +259,37 @@ def _create_reasoning_provider():
 
 
 
-def _create_documentation_reasoning_provider():
-    """Create deterministic Documentation Agent reasoning behavior."""
+class _DocumentationStubReasoningProvider:
+    """Provide a deterministic proposal for the requested document."""
 
-    return StubReasoningProvider(
-        response=ProviderResponse(
+    def __init__(self) -> None:
+        self.requests: list[ProviderRequest] = []
+
+    def generate(
+        self,
+        request: ProviderRequest,
+    ) -> ProviderResponse:
+        """Return a proposal scoped to a schema-permitted target path."""
+
+        self.requests.append(request)
+
+        document_path_schema = (
+            request.response_schema
+            .get("properties", {})
+            .get("proposed_changes", {})
+            .get("items", {})
+            .get("properties", {})
+            .get("document_path", {})
+        )
+        permitted_paths = document_path_schema.get("enum", [])
+        if not permitted_paths:
+            raise ValueError(
+                "Documentation stub requires a requested target path."
+            )
+
+        document_path = str(permitted_paths[0])
+
+        return ProviderResponse(
             provider_name="stub",
             model_name="stub-model",
             content=(
@@ -277,10 +303,7 @@ def _create_documentation_reasoning_provider():
                 "warnings": [],
                 "impacts": [
                     {
-                        "document_path": (
-                            "tests/test_data/documentation_agent/"
-                            "revision_test_document.md"
-                        ),
+                        "document_path": document_path,
                         "summary": "Documentation update",
                         "rationale": (
                             "Expand the workflow sequence to include "
@@ -292,10 +315,7 @@ def _create_documentation_reasoning_provider():
                 ],
                 "proposed_changes": [
                     {
-                        "document_path": (
-                            "tests/test_data/documentation_agent/"
-                            "revision_test_document.md"
-                        ),
+                        "document_path": document_path,
                         "operation": "update",
                         "rationale": (
                             "Expand the workflow sequence to include "
@@ -303,9 +323,9 @@ def _create_documentation_reasoning_provider():
                             "documentation changes."
                         ),
                         "proposed_content": (
-                            "# Updated Documentation\\n\\n"
+                            "# Updated Documentation\n\n"
                             "Workflow changes require approval "
-                            "before applying documentation changes.\\n"
+                            "before applying documentation changes.\n"
                         ),
                         "anchor_text": "Implemented:",
                         "edit_type": "insert",
@@ -319,7 +339,12 @@ def _create_documentation_reasoning_provider():
                 "purpose": "documentation-agent-development",
             },
         )
-    )
+
+
+def _create_documentation_reasoning_provider():
+    """Create deterministic Documentation Agent reasoning behavior."""
+
+    return _DocumentationStubReasoningProvider()
 
 
 class _ResearchStubReasoningProvider:

@@ -96,8 +96,8 @@ def _create_reasoning_provider(
                             "Integration test documentation update."
                         ),
                         "proposed_content": (
-                            "# Updated Documentation\\n\\n"
-                            "Integration test content.\\n"
+                            "# Updated Documentation\n\n"
+                            "Integration test content.\n"
                         ),
                         "anchor_text": "Implemented:",
                         "edit_type": "insert",

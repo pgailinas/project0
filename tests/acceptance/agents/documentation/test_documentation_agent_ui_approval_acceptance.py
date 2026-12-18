@@ -11,6 +11,10 @@
 #
 # ============================================================
 
+from difflib import ndiff
+from pathlib import Path
+from uuid import uuid4
+
 from playwright.sync_api import Page, expect
 
 
@@ -23,8 +27,24 @@ DOCUMENTATION_TEST_DOCUMENT = (
     "revision_test_document.md"
 )
 
+DOCUMENTATION_TEST_FIXTURE = Path(DOCUMENTATION_TEST_DOCUMENT)
 
-def _submit_documentation_request(page: Page):
+
+def _create_disposable_document() -> tuple[Path, str]:
+    """Create an untracked repository-local copy for write acceptance."""
+
+    original_content = DOCUMENTATION_TEST_FIXTURE.read_text(encoding="utf-8")
+    disposable_document = DOCUMENTATION_TEST_FIXTURE.with_name(
+        f"approval_acceptance_{uuid4().hex}.md"
+    )
+    disposable_document.write_text(original_content, encoding="utf-8")
+    return disposable_document, original_content
+
+
+def _submit_documentation_request(
+    page: Page,
+    target_path: str,
+):
     """Submit a deterministic documentation request."""
 
     request_text = (
@@ -39,7 +59,7 @@ def _submit_documentation_request(page: Page):
 
     page.get_by_placeholder(
         "docs/Implementation_Status.md"
-    ).fill(DOCUMENTATION_TEST_DOCUMENT)
+    ).fill(target_path)
 
     page.get_by_role(
         "button",
@@ -85,21 +105,45 @@ def test_UI_DA_FUN_005_A_approved_change_matches_visible_proposal(
         )
     ).to_be_visible()
 
-    _submit_documentation_request(page)
+    disposable_document, original_content = _create_disposable_document()
+    target_path = disposable_document.as_posix()
 
-    page.get_by_role(
-        "button",
-        name="Approve",
-    ).first.click()
+    try:
+        _submit_documentation_request(page, target_path)
 
-    expect(
-        page.get_by_role(
-            "heading",
-            name="Final Validation",
+        proposal = page.locator(".proposal-card").first
+        expect(proposal.get_by_role("heading", name=target_path)).to_be_visible()
+        visible_added_lines = proposal.locator(
+            ".difference-line--added"
+        ).all_text_contents()
+        assert visible_added_lines
+
+        proposal.get_by_role(
+            "button",
+            name="Approve",
+        ).click()
+
+        expect(
+            page.get_by_role(
+                "heading",
+                name="Final Validation",
+            )
+        ).to_be_visible(
+            timeout=300000
         )
-    ).to_be_visible(
-        timeout=300000
-    )
+
+        applied_content = disposable_document.read_text(encoding="utf-8")
+        actual_added_lines = [
+            line[2:]
+            for line in ndiff(
+                original_content.splitlines(),
+                applied_content.splitlines(),
+            )
+            if line.startswith("+ ") and line[2:]
+        ]
+        assert actual_added_lines == visible_added_lines
+    finally:
+        disposable_document.unlink(missing_ok=True)
 
 
 def test_UI_DA_SAF_001_A_rejected_proposal_leaves_repository_unchanged(
