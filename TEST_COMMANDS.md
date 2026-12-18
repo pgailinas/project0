@@ -156,6 +156,7 @@ See `docs/research-agent/Research_Agent_Testing_Guide.md` for provider bounds, l
 
 ```bash
 python -m pytest tests/unit/agents/chatbot -v
+python -m pytest tests/integration/agents/chatbot -v
 python -m pytest tests/unit/models/test_chatbot_models.py -v
 ```
 
@@ -168,6 +169,8 @@ python -m pytest tests/unit/agents/chatbot/test_document_processing_service.py -
 python -m pytest tests/unit/agents/chatbot/test_embedding_providers.py -v
 python -m pytest tests/unit/agents/chatbot/test_embedding_service.py -v
 python -m pytest tests/unit/agents/chatbot/test_retrieval_service.py -v
+python -m pytest tests/unit/agents/chatbot/test_inference_service.py -v
+python -m pytest tests/integration/agents/chatbot/test_retrieval_inference_flow.py -v
 ```
 
 These tests cover Increment 15.2 instance and revision foundations and
@@ -180,8 +183,11 @@ returned L2 magnitude, provider normalization behavior, and explicit absence of
 pre-normalization magnitude when it is not exposed.
 Increment 15.5 adds deterministic semantic metric, BM25 lexical, RRF hybrid,
 ranking, provenance, diagnostics, validation, and isolation coverage. These
-unit tests do not call a live Ollama service or exercise answer generation,
-model preparation, or Dashboard integration.
+unit tests do not call a live Ollama service or exercise model preparation,
+training, or Dashboard integration. Increment 15.6 adds deterministic
+retrieval-only inference, context budgeting, evidence-reference validation,
+independent answer-support assessment, response disposition, and a retrieval-to-
+inference integration flow using distinct generation and assessment stubs.
 
 ## 8. Browser Acceptance
 
@@ -262,6 +268,8 @@ python -m pytest tests/unit/agents/chatbot/test_document_processing_service.py -
 python -m pytest tests/unit/agents/chatbot/test_embedding_providers.py -v
 python -m pytest tests/unit/agents/chatbot/test_embedding_service.py -v
 python -m pytest tests/unit/agents/chatbot/test_retrieval_service.py -v
+python -m pytest tests/unit/agents/chatbot/test_inference_service.py -v
+python -m pytest tests/integration/agents/chatbot/test_retrieval_inference_flow.py -v
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_approval_acceptance.py -v
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_request_acceptance.py -v
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_review_acceptance.py -v

@@ -28,6 +28,8 @@ from project0.models.chatbot_models import (
     EmbeddingProviderResponse,
     EmbeddingRepresentation,
     QueryEmbeddingRequest,
+    InferenceRequest,
+    InferenceResult,
     RetrievalRequest,
     RetrievalResult,
     SourceAcquisitionRequest,
@@ -174,5 +176,14 @@ class ChatbotRetrievalServiceProtocol(Protocol):
 
     def retrieve(self, request: RetrievalRequest) -> RetrievalResult:
         """Rank revision-scoped chunks without altering representations."""
+
+        ...
+
+
+class ChatbotInferenceServiceProtocol(Protocol):
+    """Interface for retrieval-only, source-grounded inference."""
+
+    def infer(self, request: InferenceRequest) -> InferenceResult:
+        """Retrieve, generate, assess support, and construct a final response."""
 
         ...

@@ -61,6 +61,12 @@ class ChatbotErrorCode(StrEnum):
     NO_RETRIEVAL_RESULTS = "no_retrieval_results"
     INCOMPATIBLE_REPRESENTATION = "incompatible_representation"
     RETRIEVAL_FAILED = "retrieval_failed"
+    INFERENCE_NOT_ELIGIBLE = "inference_not_eligible"
+    INFERENCE_CONTEXT_LIMIT = "inference_context_limit"
+    REASONING_PROVIDER_FAILURE = "reasoning_provider_failure"
+    MALFORMED_MODEL_RESPONSE = "malformed_model_response"
+    INVALID_SOURCE_REFERENCE = "invalid_source_reference"
+    SUPPORT_ASSESSMENT_FAILED = "support_assessment_failed"
 
 
 class ChatbotSourceType(StrEnum):
@@ -150,6 +156,33 @@ class RetrievalStatus(StrEnum):
     PARTIAL = "partial"
     NO_RESULTS = "no_results"
     FAILED = "failed"
+
+
+class InferenceStatus(StrEnum):
+    """Aggregate outcomes for retrieval-only inference."""
+
+    COMPLETED = "completed"
+    COMPLETED_WITH_LIMITATIONS = "completed_with_limitations"
+    FAILED = "failed"
+
+
+class AnswerSupportClassification(StrEnum):
+    """Evidence-support classifications, independent of retrieval relevance."""
+
+    SUPPORTED = "supported"
+    PARTIALLY_SUPPORTED = "partially_supported"
+    UNSUPPORTED = "unsupported"
+    CONFLICTING_EVIDENCE = "conflicting_evidence"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+    ASSESSMENT_UNAVAILABLE = "assessment_unavailable"
+
+
+class InferenceDisposition(StrEnum):
+    """How the validated generated response is presented to the caller."""
+
+    ANSWERED = "answered"
+    LIMITED = "limited"
+    WITHHELD = "withheld"
 
 
 @dataclass(frozen=True, slots=True)
@@ -816,6 +849,224 @@ class RetrievalResult:
     matches: tuple[RetrievalMatch, ...]
     diagnostics: RetrievalDiagnostics
     failures: tuple[RetrievalFailure, ...] = ()
+    completed_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+
+@dataclass(frozen=True, slots=True)
+class InferenceModelConfiguration:
+    """Independent provider and generation settings for one LLM operation."""
+
+    model_name: str
+    context_window_tokens: int = 8192
+    reserved_response_tokens: int = 1024
+    temperature: float = 0.0
+    timeout_seconds: float = 120.0
+    provider_settings: Mapping[str, object] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.model_name, "Inference model name")
+        if self.context_window_tokens < 1:
+            raise ValueError("Inference context window must be positive.")
+        if self.reserved_response_tokens < 1:
+            raise ValueError("Reserved response tokens must be positive.")
+        if self.reserved_response_tokens >= self.context_window_tokens:
+            raise ValueError(
+                "Reserved response tokens must be smaller than context window."
+            )
+        if self.temperature < 0:
+            raise ValueError("Inference temperature cannot be negative.")
+        if self.timeout_seconds <= 0:
+            raise ValueError("Inference timeout must be positive.")
+        object.__setattr__(
+            self,
+            "provider_settings",
+            MappingProxyType(dict(self.provider_settings)),
+        )
+
+
+def _default_generation_configuration() -> InferenceModelConfiguration:
+    return InferenceModelConfiguration(model_name="qwen2.5:7b")
+
+
+def _default_assessment_configuration() -> InferenceModelConfiguration:
+    return InferenceModelConfiguration(model_name="gemma3:4b")
+
+
+@dataclass(frozen=True, slots=True)
+class InferenceConfiguration:
+    """Retrieval and independently configured sequential LLM operations."""
+
+    retrieval: RetrievalConfiguration = field(
+        default_factory=RetrievalConfiguration
+    )
+    generation: InferenceModelConfiguration = field(
+        default_factory=_default_generation_configuration
+    )
+    assessment: InferenceModelConfiguration = field(
+        default_factory=_default_assessment_configuration
+    )
+    evaluation_mode: bool = False
+
+    def __post_init__(self) -> None:
+        if self.generation.model_name == self.assessment.model_name:
+            raise ValueError(
+                "Answer generation and support assessment require distinct "
+                "LLM model identities."
+            )
+
+
+@dataclass(frozen=True, slots=True)
+class InferenceRequest:
+    """A question and immutable revision-scoped inference inputs."""
+
+    instance_id: str
+    revision_id: str
+    question: str
+    chunks: tuple[ChatbotDocumentChunk, ...]
+    representations: tuple[EmbeddingRepresentation, ...]
+    source_locations: Mapping[str, str] = field(default_factory=dict)
+    conversation_context: tuple[str, ...] = ()
+    configuration: InferenceConfiguration = field(
+        default_factory=InferenceConfiguration
+    )
+    request_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.instance_id, "Chatbot instance identifier")
+        _require_nonblank(self.revision_id, "Chatbot revision identifier")
+        _require_nonblank(self.question, "Inference question")
+        _require_nonblank(self.request_id, "Request identifier")
+        for message in self.conversation_context:
+            _require_nonblank(message, "Conversation message")
+        object.__setattr__(
+            self,
+            "source_locations",
+            MappingProxyType(dict(self.source_locations)),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class InferenceEvidence:
+    """Retrieved authoritative text supplied to answer generation."""
+
+    evidence_id: str
+    match: RetrievalMatch
+    source_location: str | None
+    supplied_to_model: bool
+    exclusion_reason: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AnswerSourceReference:
+    """Validated generated-answer reference to supplied evidence."""
+
+    evidence_id: str
+    source_id: str
+    document_id: str
+    chunk_id: str
+    source_location: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class GeneratedClaim:
+    """One factual claim returned by answer generation."""
+
+    claim_id: str
+    text: str
+    evidence_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class GeneratedAnswer:
+    """Original structured answer retained before support disposition."""
+
+    text: str
+    claims: tuple[GeneratedClaim, ...]
+    source_references: tuple[AnswerSourceReference, ...]
+    reported_insufficient_evidence: bool
+    reported_conflicting_evidence: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimSupportAssessment:
+    """Semantic support determination for one generated factual claim."""
+
+    claim_id: str
+    claim_text: str
+    classification: AnswerSupportClassification
+    evidence_ids: tuple[str, ...]
+    rationale: str
+
+
+@dataclass(frozen=True, slots=True)
+class AnswerSupportAssessment:
+    """Claim-level and overall evidence-support assessment."""
+
+    overall_classification: AnswerSupportClassification
+    claims: tuple[ClaimSupportAssessment, ...]
+    summary: str
+
+
+@dataclass(frozen=True, slots=True)
+class InferenceFailure:
+    """Structured failure from one inference stage."""
+
+    stage: str
+    error: ChatbotError
+
+
+@dataclass(frozen=True, slots=True)
+class InferenceDiagnostics:
+    """Retrieval, context, model, validation, and timing diagnostics."""
+
+    generation_model_name: str
+    assessment_model_name: str
+    generation_provider_name: str | None
+    assessment_provider_name: str | None
+    generation_provider_settings: Mapping[str, object]
+    assessment_provider_settings: Mapping[str, object]
+    generation_timeout_seconds: float
+    assessment_timeout_seconds: float
+    generation_temperature: float
+    assessment_temperature: float
+    retrieval_configuration: RetrievalConfiguration
+    retrieved_evidence_ids: tuple[str, ...]
+    supplied_evidence_ids: tuple[str, ...]
+    excluded_evidence_ids: tuple[str, ...]
+    estimated_instruction_tokens: int
+    estimated_question_tokens: int
+    estimated_conversation_tokens: int
+    estimated_evidence_tokens: int
+    generation_reserved_response_tokens: int
+    generation_context_window_tokens: int
+    generation_available_context_tokens: int
+    assessment_reserved_response_tokens: int
+    assessment_context_window_tokens: int
+    assessment_available_context_tokens: int
+    generation_input_tokens: int | None
+    generation_output_tokens: int | None
+    generation_duration_seconds: float | None
+    assessment_input_tokens: int | None
+    assessment_output_tokens: int | None
+    assessment_duration_seconds: float | None
+    validation_messages: tuple[str, ...]
+    final_disposition: InferenceDisposition
+
+
+@dataclass(frozen=True, slots=True)
+class InferenceResult:
+    """Validated source-grounded response and retained diagnostic artifacts."""
+
+    request_id: str
+    instance_id: str
+    revision_id: str
+    status: InferenceStatus
+    final_answer: str
+    evidence: tuple[InferenceEvidence, ...]
+    generated_answer: GeneratedAnswer | None
+    support_assessment: AnswerSupportAssessment | None
+    diagnostics: InferenceDiagnostics
+    failures: tuple[InferenceFailure, ...] = ()
     completed_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
