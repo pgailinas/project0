@@ -159,6 +159,11 @@ def test_dashboard_shell_context_owns_agent_navigation() -> None:
             "name": "Research Agent",
             "available": True,
         },
+        {
+            "identifier": "chatbot",
+            "name": "Chatbot Agent",
+            "available": True,
+        },
     )
 
 

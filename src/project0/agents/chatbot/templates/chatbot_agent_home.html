@@ -1,0 +1,64 @@
+{% extends "dashboard.html" %}
+{% block page_title %}Chatbot Agent{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="/agents/chatbot/css/chatbot_agent.css">{% endblock %}
+{% block breadcrumb %}<a href="/">Project0</a><span>/</span><span>Chatbot Agent</span>{% endblock %}
+{% block context_toolbar %}
+<div class="context-toolbar__group"><span class="status-badge">{{ provider_mode | upper }}</span><span>{{ embedding_model }} · {{ generation_model }} · {{ assessment_model }}</span></div>
+{% endblock %}
+{% block work_area %}
+<section class="agent-work-area chatbot-agent">
+  <header class="work-area-header"><div><p class="work-area-eyebrow">AI Agent</p><h1>Chatbot Agent</h1><p>Prepare authoritative sources and test retrieval-only, independently assessed answers.</p></div></header>
+
+  {% if run_id %}
+  <section class="content-panel" id="preparation-progress" data-run-id="{{ run_id }}" data-revision-id="{{ selected_revision_id }}">
+    <h2>Preparation in progress</h2><p id="preparation-stage">Queued…</p><dl id="preparation-counts"></dl>
+  </section>
+  {% endif %}
+  {% if preparation_progress.state == "failed" %}<section class="message-panel message-panel--error" role="alert"><h2>Preparation failed</h2><p>{{ preparation_progress.error }}</p></section>{% endif %}
+
+  <div class="chatbot-grid">
+    <section class="content-panel"><h2>Chatbot instances</h2>
+      <form method="post" action="/agents/chatbot/instances" class="inline-form"><label>Name <input name="name" required placeholder="Knowledge assistant"></label><button class="button button--primary">Create instance</button></form>
+      {% if instances %}
+      <form method="post" action="/agents/chatbot/select-instance" class="inline-form"><label>Instance<select name="instance_id" id="instance-select" required>{% for instance in instances %}<option value="{{ instance.instance_id }}" {% if instance.instance_id == selected_instance_id %}selected{% endif %}>{{ instance.name }} — {{ instance.status.value }}</option>{% endfor %}</select></label><button class="button button--secondary">Select instance</button></form>
+      <form method="post" action="/agents/chatbot/select" class="inline-form"><input type="hidden" name="instance_id" value="{{ selected_instance_id }}"><label>Revision<select name="revision_id" required>{% for revision in revisions %}<option value="{{ revision.revision_id }}" {% if revision.revision_id == selected_revision_id %}selected{% endif %}>Revision {{ revision.sequence_number }} — {{ revision.status.value }}</option>{% endfor %}</select></label><button class="button button--secondary">Select revision</button></form>
+      <form method="post" action="/agents/chatbot/revisions"><input type="hidden" name="instance_id" value="{{ selected_instance_id }}"><button class="button button--secondary">Create new revision</button></form>
+      {% endif %}
+    </section>
+
+    <section class="content-panel"><h2>Runtime configuration</h2><dl class="summary-list"><div><dt>Provider mode</dt><dd>{{ provider_mode }}</dd></div><div><dt>Embedding</dt><dd>{{ embedding_model }}</dd></div><div><dt>Generation</dt><dd>{{ generation_model }}</dd></div><div><dt>Assessment</dt><dd>{{ assessment_model }}</dd></div><div><dt>Source limit</dt><dd>{{ maximum_sources }}</dd></div><div><dt>Redirect limit</dt><dd>{{ maximum_redirects }}</dd></div></dl></section>
+  </div>
+
+  {% if selected_revision_id and not preparation %}
+  <section class="content-panel"><h2>Authoritative sources</h2><p>Each source is read-only and constrained to its explicit boundary. Website acquisition does not follow page links.</p>
+    <form method="post" action="/agents/chatbot/prepare" id="source-form" class="stacked-form">
+      <input type="hidden" name="instance_id" value="{{ selected_instance_id }}"><input type="hidden" name="revision_id" value="{{ selected_revision_id }}">
+      <div id="source-list">
+        {% for index in [1, 2] %}<div class="source-row"><label>Type<select name="source_type"><option value="website">Website URL</option><option value="local_document">Local document</option><option value="repository">Repository file</option></select></label><label>Location<input name="source_location" required placeholder="https://example.org/guide"></label><label>Authorized boundary<input name="source_boundary" required placeholder="https://example.org/"></label><button type="button" class="button button--secondary remove-source">Remove</button></div>{% endfor %}
+      </div><button type="button" class="button button--secondary" id="add-source">Add source</button><button class="button button--primary">Prepare revision</button>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if preparation %}
+  <section class="content-panel"><div class="panel-heading"><h2>Preparation results</h2><span class="status-badge">{{ preparation.embeddings.status.value }}</span></div>
+    <div class="metric-grid"><div><strong>{{ preparation.acquisition.snapshots | length }}</strong><span>Acquired sources</span></div><div><strong>{{ preparation.processing.documents | length }}</strong><span>Documents</span></div><div><strong>{{ preparation.processing.chunks | length }}</strong><span>Chunks</span></div><div><strong>{{ preparation.embeddings.representations | length }}</strong><span>Embeddings</span></div></div>
+    <p>Model: {{ preparation.embeddings.model_name }} · Duration: {{ preparation.embeddings.duration_seconds if preparation.embeddings.duration_seconds is not none else "Unavailable" }} · Tokens: {{ preparation.embeddings.input_token_count if preparation.embeddings.input_token_count is not none else "Unavailable" }}</p>
+    <details><summary>Sources, failures, and representations</summary><ul>{% for snapshot in preparation.acquisition.snapshots %}<li>{{ snapshot.resolved_location }} — {{ snapshot.byte_count }} bytes — SHA-256 {{ snapshot.content_sha256 }}</li>{% endfor %}{% for failure in preparation.acquisition.failures %}<li class="error-text">{{ failure.source_id }}: {{ failure.error.message }}</li>{% endfor %}{% for failure in preparation.processing.failures %}<li class="error-text">{{ failure.source_id }}: {{ failure.error.message }}</li>{% endfor %}{% for failure in preparation.embeddings.failures %}<li class="error-text">{{ failure.chunk_id }}: {{ failure.error.message }}</li>{% endfor %}</ul>
+      <table><thead><tr><th>Representation</th><th>Dimensions</th><th>L2 norm</th><th>Normalized</th><th>Model</th></tr></thead><tbody>{% for item in examinations %}<tr><td>{{ item.representation_id }}</td><td>{{ item.dimensionality }}</td><td>{{ "%.6f" | format(item.l2_norm) }}</td><td>{{ item.normalized }}</td><td>{{ item.model_name }}</td></tr>{% endfor %}</tbody></table>
+      {% for item in examinations %}<details><summary>Examine {{ item.representation_id }}</summary><p>Minimum {{ item.minimum }} · Maximum {{ item.maximum }} · Mean {{ item.mean }} · L2 {{ item.l2_norm }} · Provider behavior {{ item.provider_normalization_behavior.value }}</p><p>{{ item.source_text }}</p><pre>{{ item.vector }}</pre></details>{% endfor %}
+    </details>
+    {% if not evaluation_authorized %}<form method="post" action="/agents/chatbot/authorize-evaluation"><input type="hidden" name="instance_id" value="{{ selected_instance_id }}"><input type="hidden" name="revision_id" value="{{ selected_revision_id }}"><button class="button button--primary">Authorize evaluation testing</button><p class="form-help">This permits scoped testing only. It does not formally accept or activate the revision.</p></form>{% else %}<p class="message-panel message-panel--warning">Evaluation testing is authorized for this revision. Formal acceptance remains unchanged.</p>{% endif %}
+  </section>
+
+  <section class="content-panel"><h2>Conversation</h2>
+    <div class="conversation-history">{% for turn in conversation %}<article class="conversation-turn"><h3>Question</h3><p>{{ turn.question }}</p><h3>Verified response</h3><p>{{ turn.answer }}</p>{% set result = turn.result %}<p><strong>Support:</strong> {{ result.support_assessment.overall_classification.value if result.support_assessment else "unavailable" }}</p>{% if result.generated_answer %}<ul>{% for reference in result.generated_answer.source_references %}<li>{{ reference.evidence_id }} — {{ reference.source_location or reference.source_id }} — {{ reference.chunk_id }}</li>{% endfor %}</ul>{% endif %}<details><summary>Claims, evidence, diagnostics, and errors</summary>{% if result.support_assessment %}<ul>{% for claim in result.support_assessment.claims %}<li>{{ claim.claim_id }} — {{ claim.classification.value }} — {{ claim.rationale }} — {{ claim.evidence_ids | join(", ") }}</li>{% endfor %}</ul>{% endif %}<h4>Retrieved evidence</h4><ul>{% for evidence in result.evidence %}<li>{{ evidence.evidence_id }} — rank {{ evidence.match.rank }} — semantic {{ evidence.match.semantic_score }} — lexical {{ evidence.match.lexical_score }} — {{ evidence.match.chunk.source_id }}/{{ evidence.match.chunk.document_id }}/{{ evidence.match.chunk.chunk_id }} — supplied {{ evidence.supplied_to_model }}</li>{% endfor %}</ul><pre>{{ result.diagnostics }}</pre>{% for failure in result.failures %}<p class="error-text">{{ failure.stage }}: {{ failure.error.message }}</p>{% endfor %}</details></article>{% endfor %}</div>
+    <form method="post" action="/agents/chatbot/ask" class="stacked-form"><input type="hidden" name="instance_id" value="{{ selected_instance_id }}"><input type="hidden" name="revision_id" value="{{ selected_revision_id }}"><label>Question<textarea name="question" required rows="4"></textarea></label><div class="settings-grid"><label>Retrieval<select name="retrieval_method"><option value="hybrid">Hybrid</option><option value="semantic">Semantic</option><option value="lexical">Lexical</option></select></label><label>Semantic metric<select name="semantic_metric"><option value="cosine">Cosine</option><option value="dot_product">Dot product</option><option value="euclidean">Euclidean</option></select></label><label>Top K<input type="number" name="top_k" value="5" min="1"></label><label>Candidate pool<input type="number" name="candidate_pool_size" value="20" min="1"></label><label>Generation model<input name="generation_model" value="{{ generation_model }}"></label><label>Assessment model<input name="assessment_model" value="{{ assessment_model }}"></label><label>Generation context<input type="number" name="generation_context" value="8192"></label><label>Assessment context<input type="number" name="assessment_context" value="8192"></label><label>Generation output tokens<input type="number" name="generation_output_tokens" value="1024"></label><label>Assessment output tokens<input type="number" name="assessment_output_tokens" value="1024"></label><label>Generation temperature<input type="number" step="0.1" name="generation_temperature" value="0"></label><label>Assessment temperature<input type="number" step="0.1" name="assessment_temperature" value="0"></label><label>Generation timeout<input type="number" name="generation_timeout" value="120"></label><label>Assessment timeout<input type="number" name="assessment_timeout" value="120"></label></div><button class="button button--primary" {% if not evaluation_authorized %}disabled{% endif %}>Ask selected revision</button></form>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script>
+const list=document.getElementById('source-list');const add=document.getElementById('add-source');if(add){add.addEventListener('click',()=>{const row=list.querySelector('.source-row').cloneNode(true);row.querySelectorAll('input').forEach(i=>i.value='');list.appendChild(row);});list.addEventListener('click',e=>{if(e.target.classList.contains('remove-source')&&list.children.length>1)e.target.closest('.source-row').remove();});}
+const progress=document.getElementById('preparation-progress');if(progress){const poll=()=>fetch(`/agents/chatbot/progress?run_id=${progress.dataset.runId}&revision_id=${progress.dataset.revisionId}`).then(r=>r.json()).then(data=>{document.getElementById('preparation-stage').textContent=`${data.stage}: ${data.state}`;document.getElementById('preparation-counts').textContent=JSON.stringify(data);if(['completed','failed'].includes(data.run_state))location.href=data.result_url;else setTimeout(poll,1000);});poll();}
+</script>{% endblock %}

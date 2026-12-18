@@ -32,6 +32,11 @@ DASHBOARD_AGENTS = (
         "name": "Research Agent",
         "available": True,
     },
+    {
+        "identifier": "chatbot",
+        "name": "Chatbot Agent",
+        "available": True,
+    },
 )
 
 
@@ -107,6 +112,20 @@ def _read_llm_status() -> str:
 
 def _read_llm_model(agent_identifier: str | None = None) -> str:
     """Return the configured reasoning model for the requested agent."""
+
+    if agent_identifier == "chatbot":
+        chatbot_provider = os.getenv(
+            "PROJECT0_CHATBOT_PROVIDER", "stub"
+        ).strip().casefold()
+        if chatbot_provider != "ollama":
+            return "Deterministic stub"
+        generation = os.getenv(
+            "PROJECT0_CHATBOT_GENERATION_MODEL", "qwen2.5:7b"
+        ).strip()
+        assessment = os.getenv(
+            "PROJECT0_CHATBOT_ASSESSMENT_MODEL", "gemma3:4b"
+        ).strip()
+        return f"{generation} / {assessment}"
 
     provider = _read_llm_status().casefold()
 
@@ -350,6 +369,7 @@ def create_dashboard_router(
         agent_names = {
             "documentation": "Documentation Agent",
             "research": "Research Agent",
+            "chatbot": "Chatbot Agent",
         }
         agent_name = agent_names.get(
             normalized_identifier,

@@ -31,6 +31,15 @@ from project0.agents.research.research_agent_routes import (
 from project0.agents.research.research_agent_ui_service import (
     ResearchAgentUIService,
 )
+from project0.agents.chatbot.chatbot_agent_routes import (
+    create_chatbot_agent_router,
+)
+from project0.agents.chatbot.chatbot_agent_ui_service import (
+    ChatbotAgentUIService,
+)
+from project0.agents.chatbot.chatbot_dashboard_factory import (
+    create_chatbot_agent_ui_service,
+)
 from project0.common.logging_config import configure_logging
 from project0.config.settings import SETTINGS
 from project0.dashboard.dashboard_routes import create_dashboard_router
@@ -54,6 +63,7 @@ def create_dashboard_app(
     project_root: Path | None = None,
     documentation_agent_ui_service: DocumentationAgentUIService | None = None,
     research_agent_ui_service: ResearchAgentUIService | None = None,
+    chatbot_agent_ui_service: ChatbotAgentUIService | None = None,
 ) -> FastAPI:
     """Create and configure the Project0 Dashboard application."""
 
@@ -149,6 +159,29 @@ def create_dashboard_app(
                     directory=research_agent_static_directory
                 ),
                 name="research-agent-static",
+            )
+
+    if chatbot_agent_ui_service is not None:
+        chatbot_agent_root = dashboard_root.parent / "agents" / "chatbot"
+        chatbot_templates = Jinja2Templates(
+            directory=[
+                str(dashboard_root / "templates"),
+                str(chatbot_agent_root / "templates"),
+            ]
+        )
+        application.state.chatbot_agent_ui_service = chatbot_agent_ui_service
+        application.include_router(
+            create_chatbot_agent_router(
+                chatbot_agent_ui_service,
+                chatbot_templates,
+            )
+        )
+        chatbot_css = chatbot_agent_root / "css"
+        if chatbot_css.is_dir():
+            application.mount(
+                "/agents/chatbot/css",
+                StaticFiles(directory=chatbot_css),
+                name="chatbot-agent-static",
             )
 
     application.include_router(
@@ -580,6 +613,7 @@ def create_project0_dashboard_app() -> FastAPI:
     research_agent_ui_service = ResearchAgentUIService(
         workflow=research_dispatcher,
     )
+    chatbot_agent_ui_service = create_chatbot_agent_ui_service()
 
     return create_dashboard_app(
         project_root=SETTINGS.project_root,
@@ -589,6 +623,7 @@ def create_project0_dashboard_app() -> FastAPI:
         research_agent_ui_service=(
             research_agent_ui_service
         ),
+        chatbot_agent_ui_service=chatbot_agent_ui_service,
     )
 
 

@@ -3,7 +3,7 @@
 **Version:** 0.1  
 **Owner:** Project0  
 **Last Updated:** 2026-12-17  
-**Status:** Proposed
+**Status:** Implemented through retrieval-only Dashboard integration; execution not recorded
 
 ## 1. Purpose and Scope
 
@@ -11,7 +11,7 @@ This guide defines the proposed procedures for executing, interpreting, and trou
 
 Required behavior is governed by the [Chatbot Agent Functional Specification](Chatbot_Agent_Functional_Spec.md), with component and interface boundaries defined by the [Chatbot Agent Architecture](Chatbot_Agent_Architecture.md), [Chatbot Agent Design](Chatbot_Agent_Design.md), and [Chatbot Agent Interface Design](Chatbot_Agent_Interface_Design.md). Project-wide testing conventions remain governed by the [Testing Guide](../platform/Testing_Guide.md). Verification scenarios and acceptance gates belong in the Chatbot Agent Test Plan; executed evidence belongs in the Chatbot Agent Test Results.
 
-This guide is pre-implementation. Test locations, commands, dependencies, and execution environments must be confirmed against the repository before use. No test execution or model-quality result is claimed.
+Deterministic unit, integration, and browser acceptance locations are implemented. No test execution, live-provider compatibility, or model-quality result is claimed.
 
 ## 2. Test Organization and Environment
 
@@ -68,7 +68,7 @@ nvidia-smi
 python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 ```
 
-These checks establish environment information, not model feasibility. Confirm the actual test runner and suite paths against the implemented repository. If pytest is adopted or already configured, `python -m pytest --collect-only -q` may be used to inspect collection before executing the documented suite selections. Agent-specific test paths and commands remain a documentation gap until implementation. Do not report an empty collection as a passing suite.
+These checks establish environment information, not model feasibility. Deterministic verification uses `python -m pytest tests/unit/agents/chatbot -v`, `python -m pytest tests/integration/agents/chatbot -v`, and `python -m pytest tests/acceptance/agents/chatbot/test_chatbot_agent_ui_acceptance.py -v`. Do not report an empty collection as a passing suite.
 
 ### Automated verification
 
@@ -83,7 +83,29 @@ Use the implemented test runner and selectors; exact commands shall be added aft
 
 ### Browser acceptance
 
-Start the Dashboard using its documented platform procedure and open the proposed `/agents/chatbot` entry route after implementation. Create a test instance, designate sources, select preparation variants and effective settings, and submit the preparation request. Verify progress presentation and ordinary Dashboard navigation while work runs. Request cancellation in a separate controlled run and confirm the actual terminal outcome.
+For deterministic operation, run `export PROJECT0_CHATBOT_PROVIDER=stub` and then `python -m project0.dashboard.dashboard_app`. For live operation, configure and launch with:
+
+```bash
+export PROJECT0_CHATBOT_PROVIDER=ollama
+export PROJECT0_CHATBOT_OLLAMA_BASE_URL=http://127.0.0.1:11434
+export PROJECT0_CHATBOT_GENERATION_OLLAMA_BASE_URL=http://127.0.0.1:11434
+export PROJECT0_CHATBOT_ASSESSMENT_OLLAMA_BASE_URL=http://127.0.0.1:11434
+export PROJECT0_CHATBOT_EMBEDDING_MODEL=nomic-embed-text
+export PROJECT0_CHATBOT_GENERATION_MODEL=qwen2.5:7b
+export PROJECT0_CHATBOT_ASSESSMENT_MODEL=gemma3:4b
+export PROJECT0_CHATBOT_OLLAMA_TIMEOUT_SECONDS=120
+export PROJECT0_CHATBOT_GENERATION_TIMEOUT_SECONDS=120
+export PROJECT0_CHATBOT_ASSESSMENT_TIMEOUT_SECONDS=120
+export PROJECT0_CHATBOT_EMBEDDING_BATCH_SIZE=32
+export PROJECT0_CHATBOT_SOURCE_TIMEOUT_SECONDS=30
+export PROJECT0_CHATBOT_MAXIMUM_REDIRECTS=5
+export PROJECT0_CHATBOT_MAXIMUM_SOURCES=20
+python -m project0.dashboard.dashboard_app
+```
+
+Open `http://127.0.0.1:8001/agents/chatbot`. Create an instance and revision, enter at least one source and explicit boundary, and submit preparation. Verify progress, source/document/chunk/embedding counts, failures, and representation examination. Authorize evaluation testing without treating it as formal acceptance. Ask supported and out-of-scope questions, inspect references, claim support, excluded evidence, timings, and errors, then switch revisions and confirm conversation isolation. In live mode, confirm sequential `qwen2.5:7b` generation followed by `gemma3:4b` assessment.
+
+Dashboard instances, revisions, preparations, evaluation authorizations, progress, and conversations are process-local and are lost when the Dashboard restarts. Models are never silently substituted.
 
 Inspect the evaluation and artifact views, attempt activation of an ineligible configuration, and accept an eligible configuration explicitly. Ask supported, insufficient-evidence, conflicting-evidence, and out-of-domain questions. Verify references and support status against the source material. Start a new conversation and switch instances to check isolation. Prepare a replacement revision and verify that an unsuccessful replacement does not change the active revision.
 
