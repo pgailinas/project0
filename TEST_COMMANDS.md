@@ -2,7 +2,7 @@
 
 **Purpose:** Quick reference for repository verification.  
 **Location:** Run every command from the Project0 repository root.  
-**Last Updated:** 2026-09-19
+**Last Updated:** 2026-12-18
 
 For testing principles, ownership boundaries, environment details, naming, result interpretation, and test-development guidance, see `docs/platform/Testing_Guide.md`.
 
@@ -152,7 +152,25 @@ python -m pytest tests/integration/agents/research/test_research_workflow_flow.p
 
 See `docs/research-agent/Research_Agent_Testing_Guide.md` for provider bounds, live/stub configuration, manual checks, and troubleshooting.
 
-## 7. Browser Acceptance
+## 7. Chatbot Agent Suites
+
+```bash
+python -m pytest tests/unit/agents/chatbot -v
+python -m pytest tests/unit/models/test_chatbot_models.py -v
+```
+
+Focused Chatbot foundation unit:
+
+```bash
+python -m pytest tests/unit/agents/chatbot/test_chatbot_instance_service.py -v
+```
+
+These tests cover Increment 15.2 instance and revision models, lifecycle
+transitions, identity isolation, structured errors, and in-process instance
+management. They do not exercise source acquisition, retrieval, inference,
+model preparation, or Dashboard integration.
+
+## 8. Browser Acceptance
 
 Use deterministic providers for the normal browser regression path.
 
@@ -183,7 +201,7 @@ python -m pytest \
 
 `--ui-slowmo=<milliseconds>` is registered by `tests/acceptance/conftest.py`, defaults to zero, and rejects negative values. It is an observation aid, not a synchronization mechanism.
 
-## 8. Explicit Per-File Commands
+## 9. Explicit Per-File Commands
 
 All per-file test commands in addition to the broader directory-level suites above.
 
@@ -204,6 +222,7 @@ python -m pytest tests/unit/knowledge/test_document_parser.py -v
 python -m pytest tests/unit/knowledge/test_document_selector.py -v
 python -m pytest tests/unit/knowledge/test_knowledge_service.py -v
 python -m pytest tests/unit/models/test_artifact_models.py -v
+python -m pytest tests/unit/models/test_chatbot_models.py -v
 python -m pytest tests/unit/models/test_context_models.py -v
 python -m pytest tests/unit/models/test_knowledge_models.py -v
 python -m pytest tests/unit/models/test_reasoning_models.py -v
@@ -224,6 +243,7 @@ python -m pytest tests/unit/validation/test_validation_service.py -v
 python -m pytest tests/unit/agents/documentation/test_documentation_agent_routes.py -v
 python -m pytest tests/unit/agents/documentation/test_documentation_agent_ui_service.py -v
 python -m pytest tests/unit/agents/documentation/test_documentation_agent_view_models.py -v
+python -m pytest tests/unit/agents/chatbot/test_chatbot_instance_service.py -v
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_approval_acceptance.py -v
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_request_acceptance.py -v
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_review_acceptance.py -v
@@ -233,7 +253,7 @@ python -m pytest tests/acceptance/agents/research/test_research_agent_ui_end_to_
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_request_acceptance.py -v -s --headed --ui-slowmo=1000
 ```
 
-## 9. Frequently Used Pytest Options
+## 10. Frequently Used Pytest Options
 
 ```bash
 python -m pytest -v
@@ -245,7 +265,7 @@ python -m pytest path/to/test_file.py::test_name -v
 
 Use `-s` to display captured output. Browser-specific options such as `--headed` require the externally provisioned Playwright pytest integration.
 
-## 10. Non-Pytest Integrity Checks
+## 11. Non-Pytest Integrity Checks
 
 ```bash
 python -m compileall -q src
@@ -254,7 +274,7 @@ mkdocs build --strict
 
 At pinned commit `da217ae42f7ceeffc95a84c6baad3dc4376a18f9`, `compileall` failed because `src/project0/interfaces/knowledge_interfaces.py` contained Markdown fence lines. The fences were subsequently removed, and compilation of `src` and `tests` passed in the local checkout at `70cf6f7` on 2026-09-19. Rerun the command above for the revision being validated.
 
-## 11. Run Applications for Manual or Browser Validation
+## 12. Run Applications for Manual or Browser Validation
 
 Command-line startup workflow:
 
@@ -278,7 +298,7 @@ mkdocs serve
 
 The Dashboard uses `http://127.0.0.1:8001`. MkDocs normally uses `http://127.0.0.1:8000` and must be started separately.
 
-## 12. Result Reporting
+## 13. Result Reporting
 
 A pass count is current only when the relevant command ran against an identified source state in a suitable environment. Record the commit, command, date, environment, provider mode, pass/fail/error/skip counts, excluded live checks, and separate compilation/documentation-build outcomes.
 
