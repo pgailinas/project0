@@ -57,6 +57,10 @@ class ChatbotErrorCode(StrEnum):
     EMBEDDING_CONTEXT_LIMIT = "embedding_context_limit"
     EMBEDDING_PROVIDER_FAILURE = "embedding_provider_failure"
     INVALID_EMBEDDING = "invalid_embedding"
+    EMPTY_RETRIEVAL_COLLECTION = "empty_retrieval_collection"
+    NO_RETRIEVAL_RESULTS = "no_retrieval_results"
+    INCOMPATIBLE_REPRESENTATION = "incompatible_representation"
+    RETRIEVAL_FAILED = "retrieval_failed"
 
 
 class ChatbotSourceType(StrEnum):
@@ -121,6 +125,31 @@ class EmbeddingNormalizationBehavior(StrEnum):
     UNKNOWN = "unknown"
     RETURNS_NORMALIZED = "returns_normalized"
     MAY_RETURN_UNNORMALIZED = "may_return_unnormalized"
+
+
+class RetrievalMethod(StrEnum):
+    """Independently selectable retrieval strategies."""
+
+    SEMANTIC = "semantic"
+    LEXICAL = "lexical"
+    HYBRID = "hybrid"
+
+
+class SemanticComparisonMetric(StrEnum):
+    """Supported comparisons over preserved embedding vectors."""
+
+    COSINE = "cosine"
+    DOT_PRODUCT = "dot_product"
+    EUCLIDEAN = "euclidean"
+
+
+class RetrievalStatus(StrEnum):
+    """Aggregate semantic retrieval outcomes."""
+
+    COMPLETED = "completed"
+    PARTIAL = "partial"
+    NO_RESULTS = "no_results"
+    FAILED = "failed"
 
 
 @dataclass(frozen=True, slots=True)
@@ -683,6 +712,111 @@ class EmbeddingExamination:
     source_id: str | None
     document_id: str | None
     chunk_id: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class RetrievalConfiguration:
+    """Metric-neutral semantic, lexical, and fusion configuration."""
+
+    method: RetrievalMethod = RetrievalMethod.HYBRID
+    semantic_metric: SemanticComparisonMetric = (
+        SemanticComparisonMetric.COSINE
+    )
+    top_k: int = 5
+    candidate_pool_size: int = 20
+    bm25_k1: float = 1.5
+    bm25_b: float = 0.75
+    rrf_k: int = 60
+
+    def __post_init__(self) -> None:
+        if self.top_k < 1:
+            raise ValueError("Retrieval top-K must be positive.")
+        if self.candidate_pool_size < self.top_k:
+            raise ValueError("Candidate pool size cannot be smaller than top-K.")
+        if self.bm25_k1 <= 0:
+            raise ValueError("BM25 k1 must be positive.")
+        if not 0 <= self.bm25_b <= 1:
+            raise ValueError("BM25 b must be between zero and one.")
+        if self.rrf_k < 1:
+            raise ValueError("RRF k must be positive.")
+
+
+@dataclass(frozen=True, slots=True)
+class RetrievalRequest:
+    """Question and revision-scoped candidates for retrieval."""
+
+    instance_id: str
+    revision_id: str
+    question: str
+    chunks: tuple[ChatbotDocumentChunk, ...]
+    representations: tuple[EmbeddingRepresentation, ...] = ()
+    configuration: RetrievalConfiguration = field(
+        default_factory=RetrievalConfiguration
+    )
+    request_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.instance_id, "Chatbot instance identifier")
+        _require_nonblank(self.revision_id, "Chatbot revision identifier")
+        _require_nonblank(self.question, "Retrieval question")
+        _require_nonblank(self.request_id, "Request identifier")
+
+
+@dataclass(frozen=True, slots=True)
+class RetrievalFailure:
+    """Structured request- or candidate-level retrieval failure."""
+
+    error: ChatbotError
+    chunk_id: str | None = None
+    representation_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RetrievalMatch:
+    """Ranked chunk with method scores and complete source provenance."""
+
+    rank: int
+    chunk: ChatbotDocumentChunk
+    representation_id: str | None
+    representation_l2_norm: float | None
+    semantic_score: float | None
+    lexical_score: float | None
+    semantic_rank: int | None
+    lexical_rank: int | None
+    combined_score: float
+
+
+@dataclass(frozen=True, slots=True)
+class RetrievalDiagnostics:
+    """Candidate counts, component rankings, and available timing."""
+
+    requested_method: RetrievalMethod
+    semantic_metric: SemanticComparisonMetric
+    chunk_count: int
+    representation_count: int
+    valid_semantic_candidate_count: int
+    semantic_candidate_count: int
+    lexical_candidate_count: int
+    fused_candidate_count: int
+    semantic_ranking: tuple[str, ...] = ()
+    lexical_ranking: tuple[str, ...] = ()
+    combined_ranking: tuple[str, ...] = ()
+    query_embedding_duration_seconds: float | None = None
+    retrieval_duration_seconds: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RetrievalResult:
+    """Retrieval matches, diagnostics, and explicit failures."""
+
+    request_id: str
+    instance_id: str
+    revision_id: str
+    status: RetrievalStatus
+    matches: tuple[RetrievalMatch, ...]
+    diagnostics: RetrievalDiagnostics
+    failures: tuple[RetrievalFailure, ...] = ()
+    completed_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 @dataclass(frozen=True, slots=True)

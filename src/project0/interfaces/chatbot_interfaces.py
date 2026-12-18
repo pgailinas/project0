@@ -28,6 +28,8 @@ from project0.models.chatbot_models import (
     EmbeddingProviderResponse,
     EmbeddingRepresentation,
     QueryEmbeddingRequest,
+    RetrievalRequest,
+    RetrievalResult,
     SourceAcquisitionRequest,
     SourceAcquisitionResult,
 )
@@ -163,5 +165,14 @@ class ChatbotEmbeddingServiceProtocol(Protocol):
         self, representation: EmbeddingRepresentation
     ) -> Mapping[str, object]:
         """Return a serializable representation examination."""
+
+        ...
+
+
+class ChatbotRetrievalServiceProtocol(Protocol):
+    """Interface for semantic, lexical, and hybrid retrieval."""
+
+    def retrieve(self, request: RetrievalRequest) -> RetrievalResult:
+        """Rank revision-scoped chunks without altering representations."""
 
         ...
