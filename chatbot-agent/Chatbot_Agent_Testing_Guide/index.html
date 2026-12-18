@@ -2060,11 +2060,11 @@
 <p><strong>Version:</strong> 0.1<br />
 <strong>Owner:</strong> Project0<br />
 <strong>Last Updated:</strong> 2026-12-17<br />
-<strong>Status:</strong> Proposed</p>
+<strong>Status:</strong> Implemented through retrieval-only Dashboard integration; execution not recorded</p>
 <h2 id="1-purpose-and-scope">1. Purpose and Scope</h2>
 <p>This guide defines the proposed procedures for executing, interpreting, and troubleshooting tests of the Project0 Chatbot Agent. It covers automated software verification, browser acceptance, live provider validation, model-quality evaluation, resource measurements, and artifact examination.</p>
 <p>Required behavior is governed by the <a href="../Chatbot_Agent_Functional_Spec/">Chatbot Agent Functional Specification</a>, with component and interface boundaries defined by the <a href="../Chatbot_Agent_Architecture/">Chatbot Agent Architecture</a>, <a href="../Chatbot_Agent_Design/">Chatbot Agent Design</a>, and <a href="../Chatbot_Agent_Interface_Design/">Chatbot Agent Interface Design</a>. Project-wide testing conventions remain governed by the <a href="../../platform/Testing_Guide/">Testing Guide</a>. Verification scenarios and acceptance gates belong in the Chatbot Agent Test Plan; executed evidence belongs in the Chatbot Agent Test Results.</p>
-<p>This guide is pre-implementation. Test locations, commands, dependencies, and execution environments must be confirmed against the repository before use. No test execution or model-quality result is claimed.</p>
+<p>Deterministic unit, integration, and browser acceptance locations are implemented. No test execution, live-provider compatibility, or model-quality result is claimed.</p>
 <h2 id="2-test-organization-and-environment">2. Test Organization and Environment</h2>
 <h3 id="test-levels">Test levels</h3>
 <table>
@@ -2134,7 +2134,7 @@
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>nvidia-smi
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())&quot;</span>
 </span></code></pre></div>
-<p>These checks establish environment information, not model feasibility. Confirm the actual test runner and suite paths against the implemented repository. If pytest is adopted or already configured, <code>python -m pytest --collect-only -q</code> may be used to inspect collection before executing the documented suite selections. Agent-specific test paths and commands remain a documentation gap until implementation. Do not report an empty collection as a passing suite.</p>
+<p>These checks establish environment information, not model feasibility. Deterministic verification uses <code>python -m pytest tests/unit/agents/chatbot -v</code>, <code>python -m pytest tests/integration/agents/chatbot -v</code>, and <code>python -m pytest tests/acceptance/agents/chatbot/test_chatbot_agent_ui_acceptance.py -v</code>. Do not report an empty collection as a passing suite.</p>
 <h3 id="automated-verification">Automated verification</h3>
 <ol>
 <li>Configure deterministic providers and an isolated artifact root using the implemented configuration interface.</li>
@@ -2146,7 +2146,25 @@
 </ol>
 <p>Use the implemented test runner and selectors; exact commands shall be added after repository inspection. Do not invoke live providers implicitly from deterministic suites.</p>
 <h3 id="browser-acceptance">Browser acceptance</h3>
-<p>Start the Dashboard using its documented platform procedure and open the proposed <code>/agents/chatbot</code> entry route after implementation. Create a test instance, designate sources, select preparation variants and effective settings, and submit the preparation request. Verify progress presentation and ordinary Dashboard navigation while work runs. Request cancellation in a separate controlled run and confirm the actual terminal outcome.</p>
+<p>For deterministic operation, run <code>export PROJECT0_CHATBOT_PROVIDER=stub</code> and then <code>python -m project0.dashboard.dashboard_app</code>. For live operation, configure and launch with:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_PROVIDER</span><span class="o">=</span>ollama
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_OLLAMA_BASE_URL</span><span class="o">=</span>http://127.0.0.1:11434
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_GENERATION_OLLAMA_BASE_URL</span><span class="o">=</span>http://127.0.0.1:11434
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_ASSESSMENT_OLLAMA_BASE_URL</span><span class="o">=</span>http://127.0.0.1:11434
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_EMBEDDING_MODEL</span><span class="o">=</span>nomic-embed-text
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_GENERATION_MODEL</span><span class="o">=</span>qwen2.5:7b
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_ASSESSMENT_MODEL</span><span class="o">=</span>gemma3:4b
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_OLLAMA_TIMEOUT_SECONDS</span><span class="o">=</span><span class="m">120</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_GENERATION_TIMEOUT_SECONDS</span><span class="o">=</span><span class="m">120</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_ASSESSMENT_TIMEOUT_SECONDS</span><span class="o">=</span><span class="m">120</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_EMBEDDING_BATCH_SIZE</span><span class="o">=</span><span class="m">32</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_SOURCE_TIMEOUT_SECONDS</span><span class="o">=</span><span class="m">30</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_MAXIMUM_REDIRECTS</span><span class="o">=</span><span class="m">5</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROJECT0_CHATBOT_MAXIMUM_SOURCES</span><span class="o">=</span><span class="m">20</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>python<span class="w"> </span>-m<span class="w"> </span>project0.dashboard.dashboard_app
+</span></code></pre></div>
+<p>Open <code>http://127.0.0.1:8001/agents/chatbot</code>. Create an instance and revision, enter at least one source and explicit boundary, and submit preparation. Verify progress, source/document/chunk/embedding counts, failures, and representation examination. Authorize evaluation testing without treating it as formal acceptance. Ask supported and out-of-scope questions, inspect references, claim support, excluded evidence, timings, and errors, then switch revisions and confirm conversation isolation. In live mode, confirm sequential <code>qwen2.5:7b</code> generation followed by <code>gemma3:4b</code> assessment.</p>
+<p>Dashboard instances, revisions, preparations, evaluation authorizations, progress, and conversations are process-local and are lost when the Dashboard restarts. Models are never silently substituted.</p>
 <p>Inspect the evaluation and artifact views, attempt activation of an ineligible configuration, and accept an eligible configuration explicitly. Ask supported, insufficient-evidence, conflicting-evidence, and out-of-domain questions. Verify references and support status against the source material. Start a new conversation and switch instances to check isolation. Prepare a replacement revision and verify that an unsuccessful replacement does not change the active revision.</p>
 <p>Record the browser environment, instance and revision identifiers, observed states, and any discrepancies between visible results and backend artifacts.</p>
 <h3 id="live-preparation-and-comparative-evaluation">Live preparation and comparative evaluation</h3>

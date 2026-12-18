@@ -2095,8 +2095,8 @@ they do not change the pinned source audit or establish a new evidence commit.</
 </tr>
 <tr>
 <td>15</td>
-<td>Chatbot Agent Foundation and Retrieval</td>
-<td>Planned; not verified</td>
+<td>Chatbot Agent Foundation, Retrieval, and retrieval-only Dashboard</td>
+<td>Implemented; verification incomplete</td>
 </tr>
 <tr>
 <td>16</td>
@@ -2129,10 +2129,12 @@ Git state, Ollama, models, or research providers. Knowledge retrieval has no
 embedding model, vector store, semantic service, or durable index. The generic
 Workflow Engine runs generic task sequences and the context workflow; dedicated
 Documentation and Research coordinators are dispatched directly.</p>
+<p>The executable Dashboard registers Documentation, Research, and Chatbot Agent
+work areas. Chatbot preparation reuses the process-local background-run manager.</p>
 <p>The default Documentation Workflow composes Markdown, Link, and MkDocs
 validators. Documentation Consistency is implemented and explicitly exercised,
 but is not included in that default tuple. The executable Dashboard registers
-both agents; the module-level <code>app</code> remains the bare shared shell.</p>
+all three agent work areas; the module-level <code>app</code> remains the bare shared shell.</p>
 <h3 id="documentation-agent">Documentation Agent</h3>
 <p>The Documentation Agent implements repository-context and optional
 source-grounded reasoning, localized proposals, human review, controlled
@@ -2156,19 +2158,16 @@ stubs; Dashboard submission uses a process-local background run; no durable
 research-session store exists; and the shared Skill Registry
 is not passed to the Research Workflow.</p>
 <h3 id="chatbot-agent">Chatbot Agent</h3>
-<p>The <a href="../../chatbot-agent/">Chatbot Agent</a> is a proposed capability covered
-by Phases 15–18. Its documentation defines source preparation, isolated
-chatbot instances and revisions, generated and validated reference datasets,
-retrieval-based, fine-tuned and combined configurations, comparative evaluation,
-artifact persistence and examination, explicit acceptance, and conversational
-inference through the shared Dashboard.</p>
-<p>These are planned capabilities, not findings from the pinned source baseline.
-VideoQA is the initial validation domain; a second unrelated domain is planned.
-No Chatbot Agent implementation, live model feasibility, or executed verification
-has been established in this update. The agent's
-<a href="../../chatbot-agent/Chatbot_Agent_Test_Results/">Test Results</a> records the
-pre-implementation baseline of 44 planned scenarios, none executed, and six
-acceptance gates, none verified. These are planning counts, not pytest results.</p>
+<p>The <a href="../../chatbot-agent/">Chatbot Agent</a> implements process-local instance
+and revision management, bounded source acquisition, extraction and chunking,
+Ollama or deterministic embeddings, semantic/BM25/hybrid retrieval, sequential
+retrieval-only generation and independent support assessment, and a shared-shell
+Dashboard work area. Evaluation authorization is explicitly distinct from
+formal acceptance; ordinary inference remains acceptance-gated. State and
+prepared artifacts are not durable across process restarts. Dataset generation,
+fine-tuning, comparative evaluation, durable artifacts, and Phase 16–18 scope
+remain unimplemented. Test source exists, but no execution result or live model
+feasibility claim is established by this update.</p>
 <h3 id="agent-skills">Agent Skills</h3>
 <p>Implemented skill support includes repository-local <code>SKILL.md</code> files, immutable
 metadata and definitions, deterministic discovery/loading, dispatcher registry
