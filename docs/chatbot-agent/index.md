@@ -43,7 +43,7 @@ VideoQA is the initial development and validation use case, not a dependency of 
 
 ## Implementation and validation status
 
-Increment 15.2 introduces the Chatbot Agent package, foundational immutable instance and revision models, instance-management interfaces, in-process identity and lifecycle management, structured errors, and focused unit tests. Source acquisition, persistence, embeddings, retrieval, model preparation, inference, and Dashboard integration remain unimplemented. Test execution has not been recorded; the Test Results document remains authoritative for verification evidence.
+Increments 15.2 and 15.3 introduce the Chatbot Agent package, foundational immutable instance and revision models, in-process identity and lifecycle management, structured errors, and bounded read-only acquisition of explicitly authorized local documents, website locations, and repository files. Acquired snapshots retain instance and revision ownership, timestamps, SHA-256 content hashes, origin metadata, repository revision metadata when available, duplicate relationships, and explicit complete, partial, or failed outcomes. Persistence, extraction and chunking, embeddings, retrieval, model preparation, inference, and Dashboard integration remain unimplemented. Test execution has not been recorded; the Test Results document remains authoritative for verification evidence.
 
 Project-wide implementation and validation status are governed by the [Implementation Status](../platform/Implementation_Status.md) and [Project0 Validation Status](../platform/Project0_Validation_Status.md) documents.
 

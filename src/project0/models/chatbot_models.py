@@ -48,6 +48,24 @@ class ChatbotErrorCode(StrEnum):
     REVISION_NOT_FOUND = "revision_not_found"
     INVALID_STATE_TRANSITION = "invalid_state_transition"
     IDENTITY_MISMATCH = "identity_mismatch"
+    SOURCE_BOUNDARY_VIOLATION = "source_boundary_violation"
+    SOURCE_INACCESSIBLE = "source_inaccessible"
+
+
+class ChatbotSourceType(StrEnum):
+    """Supported authoritative source location types."""
+
+    LOCAL_DOCUMENT = "local_document"
+    WEBSITE = "website"
+    REPOSITORY = "repository"
+
+
+class SourceAcquisitionStatus(StrEnum):
+    """Aggregate outcomes for one source acquisition request."""
+
+    COMPLETED = "completed"
+    PARTIAL = "partial"
+    FAILED = "failed"
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +82,144 @@ class ChatbotError:
     def __post_init__(self) -> None:
         _require_nonblank(self.operation, "Error operation")
         _require_nonblank(self.message, "Error message")
+
+
+@dataclass(frozen=True, slots=True)
+class ChatbotSourceDefinition:
+    """One user-authorized source and its explicit access boundary."""
+
+    source_type: ChatbotSourceType
+    location: str
+    boundary: str
+    required: bool = True
+    source_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.source_id, "Source identifier")
+        _require_nonblank(self.location, "Source location")
+        _require_nonblank(self.boundary, "Source boundary")
+
+
+@dataclass(frozen=True, slots=True)
+class SourceAcquisitionRequest:
+    """Request to acquire sources for one chatbot revision."""
+
+    instance_id: str
+    revision_id: str
+    sources: tuple[ChatbotSourceDefinition, ...]
+    request_id: str = field(default_factory=lambda: str(uuid4()))
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.instance_id, "Chatbot instance identifier")
+        _require_nonblank(self.revision_id, "Chatbot revision identifier")
+        _require_nonblank(self.request_id, "Request identifier")
+        if not self.sources:
+            raise ValueError("At least one source definition is required.")
+        source_ids = tuple(source.source_id for source in self.sources)
+        if len(source_ids) != len(set(source_ids)):
+            raise ValueError("Source identifiers must be unique.")
+
+
+@dataclass(frozen=True, slots=True)
+class ChatbotSourceSnapshot:
+    """Read-only acquired bytes with traceable provenance."""
+
+    instance_id: str
+    revision_id: str
+    source_id: str
+    source_type: ChatbotSourceType
+    origin: str
+    resolved_location: str
+    content: bytes
+    content_sha256: str
+    acquired_at: datetime
+    content_type: str | None = None
+    repository_revision: str | None = None
+    duplicate_of_source_id: str | None = None
+    metadata: Mapping[str, object] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.instance_id, "Chatbot instance identifier")
+        _require_nonblank(self.revision_id, "Chatbot revision identifier")
+        _require_nonblank(self.source_id, "Source identifier")
+        _require_nonblank(self.origin, "Source origin")
+        _require_nonblank(self.resolved_location, "Resolved source location")
+        _require_nonblank(self.content_sha256, "Source content hash")
+        if len(self.content_sha256) != 64:
+            raise ValueError("Source content hash must be a SHA-256 digest.")
+        object.__setattr__(
+            self,
+            "metadata",
+            MappingProxyType(dict(self.metadata)),
+        )
+
+    @property
+    def byte_count(self) -> int:
+        """Return the acquired content size in bytes."""
+
+        return len(self.content)
+
+
+@dataclass(frozen=True, slots=True)
+class SourceAcquisitionFailure:
+    """One source that could not be acquired."""
+
+    source_id: str
+    required: bool
+    error: ChatbotError
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.source_id, "Source identifier")
+
+
+@dataclass(frozen=True, slots=True)
+class SourceAcquisitionResult:
+    """Aggregate source snapshots and explicit acquisition failures."""
+
+    request_id: str
+    instance_id: str
+    revision_id: str
+    status: SourceAcquisitionStatus
+    snapshots: tuple[ChatbotSourceSnapshot, ...] = ()
+    failures: tuple[SourceAcquisitionFailure, ...] = ()
+    completed_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+    def __post_init__(self) -> None:
+        _require_nonblank(self.request_id, "Request identifier")
+        _require_nonblank(self.instance_id, "Chatbot instance identifier")
+        _require_nonblank(self.revision_id, "Chatbot revision identifier")
+        if self.status is SourceAcquisitionStatus.COMPLETED and self.failures:
+            raise ValueError(
+                "Completed acquisition cannot contain source failures."
+            )
+        if self.status is SourceAcquisitionStatus.PARTIAL and (
+            not self.snapshots or not self.failures
+        ):
+            raise ValueError(
+                "Partial acquisition requires snapshots and failures."
+            )
+        if self.status is SourceAcquisitionStatus.FAILED:
+            if self.snapshots:
+                raise ValueError("Failed acquisition cannot contain snapshots.")
+            if not self.failures:
+                raise ValueError("Failed acquisition requires source failures.")
+        for snapshot in self.snapshots:
+            if (
+                snapshot.instance_id != self.instance_id
+                or snapshot.revision_id != self.revision_id
+            ):
+                raise ValueError(
+                    "Source snapshot identity does not match the result."
+                )
+
+    @property
+    def duplicate_count(self) -> int:
+        """Return the number of snapshots duplicating earlier content."""
+
+        return sum(
+            snapshot.duplicate_of_source_id is not None
+            for snapshot in self.snapshots
+        )
 
 
 @dataclass(frozen=True, slots=True)

@@ -163,12 +163,13 @@ Focused Chatbot foundation unit:
 
 ```bash
 python -m pytest tests/unit/agents/chatbot/test_chatbot_instance_service.py -v
+python -m pytest tests/unit/agents/chatbot/test_source_acquisition_service.py -v
 ```
 
-These tests cover Increment 15.2 instance and revision models, lifecycle
-transitions, identity isolation, structured errors, and in-process instance
-management. They do not exercise source acquisition, retrieval, inference,
-model preparation, or Dashboard integration.
+These tests cover Increment 15.2 instance and revision foundations and
+Increment 15.3 bounded source acquisition, provenance, duplicate detection,
+partial outcomes, and identity isolation. They do not exercise extraction and
+chunking, retrieval, inference, model preparation, or Dashboard integration.
 
 ## 8. Browser Acceptance
 
@@ -244,6 +245,7 @@ python -m pytest tests/unit/agents/documentation/test_documentation_agent_routes
 python -m pytest tests/unit/agents/documentation/test_documentation_agent_ui_service.py -v
 python -m pytest tests/unit/agents/documentation/test_documentation_agent_view_models.py -v
 python -m pytest tests/unit/agents/chatbot/test_chatbot_instance_service.py -v
+python -m pytest tests/unit/agents/chatbot/test_source_acquisition_service.py -v
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_approval_acceptance.py -v
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_request_acceptance.py -v
 python -m pytest tests/acceptance/agents/documentation/test_documentation_agent_ui_review_acceptance.py -v

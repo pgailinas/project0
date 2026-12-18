@@ -10,8 +10,11 @@ from project0.models.chatbot_models import (
     ChatbotInstance,
     ChatbotLifecycleStatus,
     ChatbotRevision,
+    ChatbotSourceDefinition,
+    ChatbotSourceType,
     CreateChatbotInstanceRequest,
     CreateChatbotRevisionRequest,
+    SourceAcquisitionRequest,
 )
 
 
@@ -100,4 +103,39 @@ def test_revision_rejects_mismatched_error_identity() -> None:
             effective_configuration={},
             status=ChatbotLifecycleStatus.FAILED,
             error=error,
+        )
+
+
+def test_source_definition_requires_explicit_boundary() -> None:
+    """Reject source definitions without an authorization boundary."""
+
+    with pytest.raises(ValueError, match="boundary cannot be empty"):
+        ChatbotSourceDefinition(
+            source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+            location="document.md",
+            boundary=" ",
+        )
+
+
+def test_source_request_rejects_duplicate_source_ids() -> None:
+    """Require unique source identities within one acquisition request."""
+
+    first = ChatbotSourceDefinition(
+        source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+        location="first.md",
+        boundary="/sources",
+        source_id="source-1",
+    )
+    second = ChatbotSourceDefinition(
+        source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+        location="second.md",
+        boundary="/sources",
+        source_id="source-1",
+    )
+
+    with pytest.raises(ValueError, match="Source identifiers must be unique"):
+        SourceAcquisitionRequest(
+            instance_id="instance-1",
+            revision_id="revision-1",
+            sources=(first, second),
         )

@@ -17,6 +17,8 @@ from project0.models.chatbot_models import (
     ChatbotInstance,
     ChatbotLifecycleStatus,
     ChatbotRevision,
+    SourceAcquisitionRequest,
+    SourceAcquisitionResult,
     CreateChatbotInstanceRequest,
     CreateChatbotRevisionRequest,
 )
@@ -32,7 +34,6 @@ class ChatbotInstanceServiceProtocol(Protocol):
         """Create an independently identified chatbot instance."""
 
         ...
-
     def get_instance(self, instance_id: str) -> ChatbotInstance:
         """Return one chatbot instance or report a structured error."""
 
@@ -85,5 +86,17 @@ class ChatbotInstanceServiceProtocol(Protocol):
         error: ChatbotError,
     ) -> ChatbotRevision:
         """Fail a revision while retaining its structured error."""
+
+        ...
+
+
+class ChatbotSourceAcquisitionServiceProtocol(Protocol):
+    """Interface for bounded, read-only source acquisition."""
+
+    def acquire(
+        self,
+        request: SourceAcquisitionRequest,
+    ) -> SourceAcquisitionResult:
+        """Acquire explicitly authorized sources for one revision."""
 
         ...
