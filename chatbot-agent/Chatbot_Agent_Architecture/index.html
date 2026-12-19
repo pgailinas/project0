@@ -2250,7 +2250,7 @@
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>  Accepted revision and configuration references
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  Conversations associated with selected revisions and configurations
 </span></code></pre></div>
-<p>This is an ownership model, not a prescribed directory structure or database schema. Shared unmodified base models and generic services may be reused. Domain-specific evidence, derived artifacts, and conversation context shall not be implicitly shared between instances.</p>
+<p>The implemented storage realization is a self-contained user-managed directory with a versioned <code>instance.json</code> manifest, revision artifact directories, relative internal references, and SHA-256 integrity records. Content-addressed generation files prevent an interrupted replacement from invalidating the manifest's previously valid artifact reference. Shared unmodified base models remain external to instance directories. Domain-specific evidence, derived artifacts, and conversation context are not implicitly shared between instances.</p>
 <p>Execution status, evaluation outcome, and user acceptance are distinct. A completed preparation run does not by itself authorize inference. Activation requires threshold satisfaction, verified required artifacts, and user acceptance. Preparing a replacement shall not invalidate an earlier accepted revision; incomplete or failed artifacts shall not replace accepted artifacts.</p>
 <h2 id="4-interactions-and-dependencies">4. Interactions and Dependencies</h2>
 <h3 id="preparation-and-acceptance">Preparation and acceptance</h3>
@@ -2313,7 +2313,7 @@
 <p>Architectural verification shall cover workflow separation, source provenance, partition isolation, configuration-specific evidence access, artifact persistence and reload, acceptance gating, instance isolation, provider failure handling, and compatibility with existing platform interfaces. Detailed scenarios and executed evidence remain the responsibility of the Chatbot Agent Test Plan and Test Results.</p>
 <h3 id="constraints-and-unresolved-dependencies">Constraints and unresolved dependencies</h3>
 <p>Foundation-model training from scratch, unrestricted crawling, image-only PDF OCR, guaranteed factual correctness, complete semantic interpretation of model internals, and automatic recovery of interrupted execution are outside the approved functional scope. Persistent artifacts do not imply checkpoint-level recovery.</p>
-<p>The physical storage model, provider capability contracts, supported models, execution frameworks, resource feasibility, background execution integration, cancellation semantics, and exact platform interface changes remain unresolved design dependencies. The proposed architecture does not claim that these capabilities are already implemented or validated. No VideoQA-specific processing is required by the reusable architecture.</p>
+<p>Provider capability contracts, expanded model preparation, resource feasibility, cancellation semantics, and formal acceptance integration remain unresolved design dependencies. The directory storage implementation uses local exclusive lock files and atomic replacement where the filesystem supports them; mounted Google Drive requires separate live verification because it does not provide identical guarantees. No VideoQA-specific processing is required by the reusable architecture.</p>
 
 
 
