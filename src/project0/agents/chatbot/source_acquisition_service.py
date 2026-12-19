@@ -56,7 +56,6 @@ class ChatbotSourceAcquisitionService:
         timeout_seconds: float = 30.0,
         maximum_redirects: int = 5,
         maximum_discovered_sources: int = 100,
-        maximum_discovery_depth: int = 2,
     ) -> None:
         if timeout_seconds <= 0:
             raise ValueError("Source timeout must be positive.")
@@ -64,8 +63,6 @@ class ChatbotSourceAcquisitionService:
             raise ValueError("Maximum redirects cannot be negative.")
         if maximum_discovered_sources < 1:
             raise ValueError("Maximum discovered sources must be positive.")
-        if maximum_discovery_depth < 0:
-            raise ValueError("Maximum discovery depth cannot be negative.")
         self._instance_service = instance_service
         self._http_get = http_get
         self._repository_revision_resolver = (
@@ -74,7 +71,17 @@ class ChatbotSourceAcquisitionService:
         self._timeout_seconds = timeout_seconds
         self._maximum_redirects = maximum_redirects
         self._maximum_discovered_sources = maximum_discovered_sources
-        self._maximum_discovery_depth = maximum_discovery_depth
+        self._discovery_levels: dict[str, int] = {}
+
+    def configure(
+        self, *, timeout_seconds: float, maximum_redirects: int,
+        maximum_acquired_sources: int
+    ) -> None:
+        if timeout_seconds <= 0 or maximum_redirects < 0 or maximum_acquired_sources < 1:
+            raise ValueError("Acquisition configuration values are invalid.")
+        self._timeout_seconds = timeout_seconds
+        self._maximum_redirects = maximum_redirects
+        self._maximum_discovered_sources = maximum_acquired_sources
 
     def acquire(
         self,
@@ -91,6 +98,7 @@ class ChatbotSourceAcquisitionService:
         first_source_by_digest: dict[str, str] = {}
 
         expanded_sources: list[ChatbotSourceDefinition] = []
+        self._discovery_levels = {}
         for source in request.sources:
             try:
                 discovered = self._discover(source)
@@ -99,9 +107,8 @@ class ChatbotSourceAcquisitionService:
                 expanded_sources.extend(discovered)
                 if (
                     source.source_type in {
-                        ChatbotSourceType.DOCUMENT_DIRECTORY,
+                        ChatbotSourceType.DIRECTORY,
                         ChatbotSourceType.WEBSITE,
-                        ChatbotSourceType.REPOSITORY_DIRECTORY,
                     }
                     and len(discovered) >= self._maximum_discovered_sources
                 ):
@@ -195,16 +202,13 @@ class ChatbotSourceAcquisitionService:
             ChatbotSourceType.WEBSITE,
         }:
             return self._acquire_website(request, source)
-        if source.source_type is ChatbotSourceType.REPOSITORY:
-            return self._acquire_file(request, source, repository=True)
-        return self._acquire_file(request, source, repository=False)
+        return self._acquire_file(request, source)
 
     def _discover(
         self, source: ChatbotSourceDefinition
     ) -> list[ChatbotSourceDefinition]:
         if source.source_type in {
-            ChatbotSourceType.DOCUMENT_DIRECTORY,
-            ChatbotSourceType.REPOSITORY_DIRECTORY,
+            ChatbotSourceType.DIRECTORY,
         }:
             return self._discover_directory(source)
         if source.source_type is ChatbotSourceType.WEBSITE:
@@ -226,17 +230,16 @@ class ChatbotSourceAcquisitionService:
         if not directory.is_dir():
             raise OSError("Discovery location is not a readable directory.")
         suffixes = {".md", ".markdown", ".txt", ".html", ".htm", ".pdf"}
-        leaf_type = (
-            ChatbotSourceType.REPOSITORY
-            if source.source_type is ChatbotSourceType.REPOSITORY_DIRECTORY
-            else ChatbotSourceType.LOCAL_DOCUMENT
-        )
+        leaf_type = ChatbotSourceType.FILE
         paths = [
             path for path in sorted(directory.rglob("*"))
             if path.is_file() and path.suffix.casefold() in suffixes
-            and len(path.relative_to(directory).parts) <= self._maximum_discovery_depth + 1
         ][: self._maximum_discovered_sources]
-        return [self._discovered_definition(source, leaf_type, str(path)) for path in paths]
+        return [
+            self._discovered_definition(
+                source, leaf_type, str(path), len(path.relative_to(directory).parts) - 1
+            ) for path in paths
+        ]
 
     def _discover_website(
         self, source: ChatbotSourceDefinition
@@ -251,10 +254,8 @@ class ChatbotSourceAcquisitionService:
             self._validate_web_boundary(location, source.boundary)
             seen.add(location)
             discovered.append(self._discovered_definition(
-                source, ChatbotSourceType.WEB_PAGE, location
+                source, ChatbotSourceType.WEB_PAGE, location, depth
             ))
-            if depth >= self._maximum_discovery_depth:
-                continue
             response = self._http_get(
                 location, follow_redirects=False, timeout=self._timeout_seconds
             )
@@ -263,6 +264,11 @@ class ChatbotSourceAcquisitionService:
             parser.feed(response.text)
             for href in parser.links:
                 candidate = urljoin(str(response.url), href).split("#", 1)[0]
+                suffix = Path(urlsplit(candidate).path).suffix.casefold()
+                if suffix and suffix not in {
+                    ".md", ".markdown", ".txt", ".html", ".htm", ".pdf",
+                }:
+                    continue
                 try:
                     self._validate_web_boundary(candidate, source.boundary)
                 except SourceBoundaryError:
@@ -271,25 +277,27 @@ class ChatbotSourceAcquisitionService:
                     pending.append((candidate, depth + 1))
         return discovered
 
-    @staticmethod
     def _discovered_definition(
+        self,
         parent: ChatbotSourceDefinition,
         source_type: ChatbotSourceType,
         location: str,
+        depth: int,
     ) -> ChatbotSourceDefinition:
-        return ChatbotSourceDefinition(
+        definition = ChatbotSourceDefinition(
             source_type=source_type,
             location=location,
             boundary=parent.boundary,
             required=parent.required,
             source_id=str(uuid5(NAMESPACE_URL, f"{parent.source_id}:{location}")),
         )
+        self._discovery_levels[definition.source_id] = depth
+        return definition
 
     def _acquire_file(
         self,
         request: SourceAcquisitionRequest,
         source: ChatbotSourceDefinition,
-        repository: bool,
     ) -> ChatbotSourceSnapshot:
         boundary = Path(source.boundary).expanduser().resolve()
         location = Path(source.location).expanduser()
@@ -310,9 +318,7 @@ class ChatbotSourceAcquisitionService:
             raise OSError("Authorized source is not a readable file.")
 
         content = resolved.read_bytes()
-        repository_revision = None
-        if repository:
-            repository_revision = self._repository_revision_resolver(boundary)
+        repository_revision = self._repository_revision_resolver(boundary)
         return self._snapshot(
             request=request,
             source=source,
@@ -320,7 +326,10 @@ class ChatbotSourceAcquisitionService:
             content=content,
             content_type=None,
             repository_revision=repository_revision,
-            metadata={"authorized_boundary": str(boundary)},
+            metadata={
+                "authorized_boundary": str(boundary),
+                "discovery_level": self._discovery_levels.get(source.source_id, 0),
+            },
         )
 
     def _acquire_website(
@@ -365,6 +374,7 @@ class ChatbotSourceAcquisitionService:
                 "authorized_boundary": source.boundary,
                 "http_status": response.status_code,
                 "redirect_count": redirects,
+                "discovery_level": self._discovery_levels.get(source.source_id, 0),
             },
         )
 

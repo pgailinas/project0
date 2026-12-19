@@ -112,7 +112,7 @@ def test_source_definition_requires_explicit_boundary() -> None:
 
     with pytest.raises(ValueError, match="boundary cannot be empty"):
         ChatbotSourceDefinition(
-            source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+            source_type=ChatbotSourceType.FILE,
             location="document.md",
             boundary=" ",
         )
@@ -122,13 +122,13 @@ def test_source_request_rejects_duplicate_source_ids() -> None:
     """Require unique source identities within one acquisition request."""
 
     first = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+        source_type=ChatbotSourceType.FILE,
         location="first.md",
         boundary="/sources",
         source_id="source-1",
     )
     second = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+        source_type=ChatbotSourceType.FILE,
         location="second.md",
         boundary="/sources",
         source_id="source-1",

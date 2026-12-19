@@ -32,7 +32,7 @@ def test_prepared_instance_reopens_without_regenerating_embeddings(
     instance_id, revision_id = first.create_instance("portable-instance", str(tmp_path))
     first.prepare(instance_id, revision_id, (
         ChatbotSourceDefinition(
-            ChatbotSourceType.LOCAL_DOCUMENT, str(source), str(tmp_path)
+            ChatbotSourceType.FILE, str(source), str(tmp_path)
         ),
     ))
     expected = first.state.preparation_by_revision[revision_id].embeddings.representations

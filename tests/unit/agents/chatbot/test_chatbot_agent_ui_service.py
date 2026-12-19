@@ -35,7 +35,7 @@ def test_prepares_authorizes_and_converses_with_isolated_revision(
         revision_id,
         (
             ChatbotSourceDefinition(
-                ChatbotSourceType.LOCAL_DOCUMENT,
+                ChatbotSourceType.FILE,
                 str(source),
                 str(tmp_path),
             ),
@@ -61,6 +61,23 @@ def test_prepares_authorizes_and_converses_with_isolated_revision(
     )
     assert result.final_answer
     assert len(service.page()["conversation"]) == 1
+    service.queue_inference(instance_id, revision_id, "Pending question")
+    with pytest.raises(ValueError, match="already active"):
+        service.queue_inference(instance_id, revision_id, "Duplicate question")
+    service.ask(
+        instance_id,
+        revision_id,
+        "Pending question",
+        RetrievalMethod.LEXICAL,
+        SemanticComparisonMetric.COSINE,
+        1,
+        1,
+        InferenceModelConfiguration(model_name="qwen2.5:7b"),
+        InferenceModelConfiguration(model_name="gemma3:4b"),
+    )
+    service.new_conversation(instance_id, revision_id)
+    assert service.page()["conversation"] == ()
+    assert len(service.state.archived_conversations[(instance_id, revision_id)]) == 1
 
     replacement_id = service.modify_sources(instance_id, revision_id)
     assert service.page()["selected_revision_id"] == replacement_id
@@ -86,7 +103,7 @@ def test_preparation_failure_is_structured_and_does_not_authorize(
             revision_id,
             (
                 ChatbotSourceDefinition(
-                    ChatbotSourceType.LOCAL_DOCUMENT,
+                    ChatbotSourceType.FILE,
                     str(outside),
                     str(tmp_path),
                 ),

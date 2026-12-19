@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from threading import Lock
 from typing import Mapping
+from urllib.parse import urlsplit, urlunsplit
 
 from project0.agents.chatbot.chatbot_instance_service import ChatbotInstanceService
 from project0.agents.chatbot.chatbot_instance_store import ChatbotInstanceStore
@@ -20,6 +21,7 @@ from project0.models.chatbot_models import (
     ChatbotErrorCode,
     ChatbotLifecycleStatus,
     ChatbotSourceDefinition,
+    ChatbotSourceType,
     CreateChatbotInstanceRequest,
     CreateChatbotRevisionRequest,
     DocumentProcessingRequest,
@@ -51,9 +53,12 @@ class ChatbotUIState:
     preparation_by_revision: dict[str, ChatbotPreparation] = field(default_factory=dict)
     evaluation_authorizations: set[tuple[str, str]] = field(default_factory=set)
     conversations: dict[tuple[str, str], list[dict[str, object]]] = field(default_factory=dict)
+    archived_conversations: dict[tuple[str, str], list[list[dict[str, object]]]] = field(default_factory=dict)
+    pending_inference: dict[tuple[str, str], str] = field(default_factory=dict)
     progress: dict[str, dict[str, object]] = field(default_factory=dict)
     instance_directories: dict[str, str] = field(default_factory=dict)
     source_definitions: dict[str, tuple[ChatbotSourceDefinition, ...]] = field(default_factory=dict)
+    acquisition_settings: dict[str, dict[str, object]] = field(default_factory=dict)
 
 
 class ChatbotAgentUIService:
@@ -73,7 +78,7 @@ class ChatbotAgentUIService:
         maximum_sources: int = 20,
         maximum_redirects: int = 5,
         maximum_discovered_sources: int = 100,
-        maximum_discovery_depth: int = 2,
+        source_timeout_seconds: float = 30.0,
         instance_store: ChatbotInstanceStore | None = None,
         filesystem_service: ChatbotFilesystemService | None = None,
     ) -> None:
@@ -89,7 +94,7 @@ class ChatbotAgentUIService:
         self.maximum_sources = maximum_sources
         self.maximum_redirects = maximum_redirects
         self.maximum_discovered_sources = maximum_discovered_sources
-        self.maximum_discovery_depth = maximum_discovery_depth
+        self.source_timeout_seconds = source_timeout_seconds
         self.store = instance_store or ChatbotInstanceStore()
         self.filesystem = filesystem_service or ChatbotFilesystemService(())
         self.state = ChatbotUIState()
@@ -142,9 +147,15 @@ class ChatbotAgentUIService:
                     source_locations=preparation["source_locations"],
                 )
             self.state.source_definitions[revision_id] = tuple(values.get("sources", ()))
+            self.state.acquisition_settings[revision_id] = dict(
+                values.get("acquisition_settings", self.default_acquisition_settings)
+            )
             self.state.conversations[(instance.instance_id, revision_id)] = list(
                 values.get("conversation", ())
             )
+            self.state.archived_conversations[(instance.instance_id, revision_id)] = [
+                list(conversation) for conversation in values.get("archived_conversations", ())
+            ]
             if values.get("evaluation_authorized"):
                 self.state.evaluation_authorizations.add((instance.instance_id, revision_id))
         selected = revisions[-1].revision_id if revisions else self.create_revision(instance.instance_id)
@@ -169,6 +180,7 @@ class ChatbotAgentUIService:
         self.close_instance(instance_id)
 
     def close_instance(self, instance_id: str) -> None:
+        self._ensure_instance_idle(instance_id)
         self._persist_instance(instance_id)
         revision_ids = tuple(
             revision.revision_id for revision in self.instances.list_revisions(instance_id)
@@ -179,13 +191,17 @@ class ChatbotAgentUIService:
             for revision_id in revision_ids:
                 self.state.preparation_by_revision.pop(revision_id, None)
                 self.state.source_definitions.pop(revision_id, None)
+                self.state.acquisition_settings.pop(revision_id, None)
                 self.state.conversations.pop((instance_id, revision_id), None)
+                self.state.archived_conversations.pop((instance_id, revision_id), None)
+                self.state.pending_inference.pop((instance_id, revision_id), None)
                 self.state.evaluation_authorizations.discard((instance_id, revision_id))
             if self.state.selected_instance_id == instance_id:
                 self.state.selected_instance_id = None
                 self.state.selected_revision_id = None
 
     def create_revision(self, instance_id: str) -> str:
+        self._ensure_instance_idle(instance_id)
         revision = self.instances.create_revision(
             CreateChatbotRevisionRequest(instance_id=instance_id)
         )
@@ -208,14 +224,78 @@ class ChatbotAgentUIService:
             self.state.source_definitions[revision_id] = sources
         self._persist_instance(instance_id)
 
+    def define_source(
+        self, source_type: ChatbotSourceType, location: str
+    ) -> ChatbotSourceDefinition:
+        value = location.strip()
+        if source_type is ChatbotSourceType.FILE:
+            path = self.filesystem.validate(value, require_directory=False)
+            if path.suffix.casefold() not in {
+                ".md", ".markdown", ".txt", ".html", ".htm", ".pdf"
+            }:
+                raise ValueError("Selected file format is not supported.")
+            boundary = str(path.parent)
+            value = str(path)
+        elif source_type is ChatbotSourceType.DIRECTORY:
+            path = self.filesystem.validate(value, require_directory=True)
+            boundary = value = str(path)
+        else:
+            parts = urlsplit(value)
+            if parts.scheme not in {"http", "https"} or not parts.netloc:
+                raise ValueError("Source URL must use HTTP or HTTPS.")
+            if parts.username or parts.password:
+                raise ValueError("Source URLs must not contain credentials.")
+            value = urlunsplit((parts.scheme, parts.netloc, parts.path or "/", parts.query, ""))
+            boundary = urlunsplit((parts.scheme, parts.netloc, parts.path or "/", "", ""))
+        return ChatbotSourceDefinition(source_type, value, boundary)
+
     def modify_sources(self, instance_id: str, revision_id: str) -> str:
+        self._ensure_instance_idle(instance_id)
         self.instances.get_revision(instance_id, revision_id)
         replacement_id = self.create_revision(instance_id)
         existing = self.state.source_definitions.get(revision_id, ())
         if existing:
             self.state.source_definitions[replacement_id] = existing
+            self.state.acquisition_settings[replacement_id] = dict(
+                self.state.acquisition_settings.get(
+                    revision_id, self.default_acquisition_settings
+                )
+            )
             self._persist_instance(instance_id)
         return replacement_id
+
+    def _ensure_instance_idle(self, instance_id: str) -> None:
+        for revision in self.instances.list_revisions(instance_id):
+            if self.progress_for(revision.revision_id).get("state") in {"queued", "running"}:
+                raise ValueError("Wait for the active operation to finish.")
+            if (instance_id, revision.revision_id) in self.state.pending_inference:
+                raise ValueError("Wait for active inference to finish.")
+
+    @property
+    def default_acquisition_settings(self) -> dict[str, object]:
+        return {
+            "maximum_acquired_sources": self.maximum_discovered_sources,
+            "timeout_seconds": self.source_timeout_seconds,
+            "maximum_redirects": self.maximum_redirects,
+        }
+
+    def save_acquisition_settings(
+        self, instance_id: str, revision_id: str,
+        maximum_acquired_sources: int, timeout_seconds: float,
+        maximum_redirects: int,
+    ) -> None:
+        self.instances.get_revision(instance_id, revision_id)
+        self.acquisition.configure(
+            timeout_seconds=timeout_seconds,
+            maximum_redirects=maximum_redirects,
+            maximum_acquired_sources=maximum_acquired_sources,
+        )
+        self.state.acquisition_settings[revision_id] = {
+            "maximum_acquired_sources": maximum_acquired_sources,
+            "timeout_seconds": timeout_seconds,
+            "maximum_redirects": maximum_redirects,
+        }
+        self._persist_instance(instance_id)
 
     def select(self, instance_id: str, revision_id: str) -> None:
         self.instances.get_revision(instance_id, revision_id)
@@ -234,6 +314,10 @@ class ChatbotAgentUIService:
                 f"Preparation requires 1-{self.maximum_sources} sources."
             )
         self._progress(revision_id, "acquisition", "running", source_count=len(sources))
+        settings = self.state.acquisition_settings.get(
+            revision_id, self.default_acquisition_settings
+        )
+        self.acquisition.configure(**settings)
         self.instances.transition_revision(
             instance_id, revision_id, ChatbotLifecycleStatus.RUNNING
         )
@@ -297,6 +381,12 @@ class ChatbotAgentUIService:
             with self._lock:
                 self.state.preparation_by_revision[revision_id] = preparation
                 self.state.source_definitions[revision_id] = sources
+            self._progress(
+                revision_id,
+                "artifact_persistence",
+                "running",
+                representation_count=len(embeddings.representations),
+            )
             self._persist_instance(instance_id)
             self._progress(
                 revision_id,
@@ -356,8 +446,9 @@ class ChatbotAgentUIService:
         ) in self.state.evaluation_authorizations
         history_key = (instance_id, revision_id)
         history = self.state.conversations.setdefault(history_key, [])
-        result = self.inference.infer(
-            InferenceRequest(
+        self._progress(revision_id, "answer_generation", "running")
+        try:
+            result = self.inference.infer(InferenceRequest(
                 instance_id=instance_id,
                 revision_id=revision_id,
                 question=question,
@@ -379,14 +470,40 @@ class ChatbotAgentUIService:
                     assessment=assessment_configuration,
                     evaluation_mode=evaluation_mode,
                 ),
-            )
-        )
-        with self._lock:
-            history.append(
-                {"question": question, "answer": result.final_answer, "result": result}
-            )
+            ))
+            with self._lock:
+                history.append(
+                    {"question": question, "answer": result.final_answer, "result": result}
+                )
+            self._progress(revision_id, "inference_persistence", "running")
+            self._persist_instance(instance_id)
+            self._progress(revision_id, "inference_complete", "completed")
+            return result
+        except Exception as error:
+            self._progress(revision_id, "inference_failed", "failed", error=str(error))
+            raise
+        finally:
+            with self._lock:
+                self.state.pending_inference.pop(history_key, None)
+
+    def queue_inference(self, instance_id: str, revision_id: str, question: str) -> None:
+        key = (instance_id, revision_id)
+        if key in self.state.pending_inference:
+            raise ValueError("An inference operation is already active for this conversation.")
+        if key not in self.state.evaluation_authorizations:
+            raise ValueError("Evaluation inference is not authorized for this revision.")
+        self.state.pending_inference[key] = question.strip()
+        self._progress(revision_id, "query_embedding", "queued")
+
+    def new_conversation(self, instance_id: str, revision_id: str) -> None:
+        key = (instance_id, revision_id)
+        if key in self.state.pending_inference:
+            raise ValueError("Wait for active inference before starting a new conversation.")
+        current = self.state.conversations.get(key, [])
+        if current:
+            self.state.archived_conversations.setdefault(key, []).append(list(current))
+        self.state.conversations[key] = []
         self._persist_instance(instance_id)
-        return result
 
     def _persist_instance(self, instance_id: str) -> None:
         directory = self.state.instance_directories.get(instance_id)
@@ -400,6 +517,9 @@ class ChatbotAgentUIService:
             preparation = self.state.preparation_by_revision.get(revision_id)
             artifacts[revision_id] = {
                 "sources": self.state.source_definitions.get(revision_id, ()),
+                "acquisition_settings": self.state.acquisition_settings.get(
+                    revision_id, self.default_acquisition_settings
+                ),
                 "preparation": None if preparation is None else {
                     "acquisition": preparation.acquisition,
                     "processing": preparation.processing,
@@ -411,6 +531,11 @@ class ChatbotAgentUIService:
                 ) in self.state.evaluation_authorizations,
                 "conversation": tuple(
                     self.state.conversations.get((instance_id, revision_id), ())
+                ),
+                "archived_conversations": tuple(
+                    tuple(items) for items in self.state.archived_conversations.get(
+                        (instance_id, revision_id), ()
+                    )
                 ),
             }
         self.store.save(directory, instance, revisions, artifacts)
@@ -444,6 +569,41 @@ class ChatbotAgentUIService:
                 self.embeddings.examine(item)
                 for item in preparation.embeddings.representations[:10]
             )
+        preparation_summary: dict[str, object] = {}
+        if preparation:
+            snapshots = preparation.acquisition.snapshots
+            chunks = preparation.processing.chunks
+            chunk_counts: dict[str, int] = {}
+            for chunk in chunks:
+                chunk_counts[chunk.document_id] = chunk_counts.get(chunk.document_id, 0) + 1
+            started = min((item.acquired_at for item in snapshots), default=None)
+            completed = preparation.embeddings.completed_at
+            preparation_summary = {
+                "configured_count": len(self.state.source_definitions.get(selected_revision, ())),
+                "discovered_count": len(snapshots) + len(preparation.acquisition.failures),
+                "acquired_count": len(snapshots),
+                "deepest_level": max(
+                    (int(item.metadata.get("discovery_level", 0)) for item in snapshots),
+                    default=0,
+                ),
+                "complete": not bool(preparation.acquisition.failures),
+                "duration_seconds": (
+                    (completed - started).total_seconds() if started else None
+                ),
+                "artifact_location": (
+                    str(Path(self.state.instance_directories[selected_instance]) / "revisions" / selected_revision)
+                ),
+                "documents": tuple(
+                    {
+                        "name": preparation.source_locations.get(document.source_id, document.source_id),
+                        "chunk_count": chunk_counts.get(document.document_id, 0),
+                    }
+                    for document in preparation.processing.documents
+                ),
+                "warning_count": len(preparation.acquisition.failures)
+                + len(preparation.processing.failures)
+                + len(preparation.embeddings.failures),
+            }
         return {
             "instances": instances,
             "revisions": revisions,
@@ -451,6 +611,7 @@ class ChatbotAgentUIService:
             "selected_revision_id": selected_revision,
             "selected_revision": selected_revision_record,
             "preparation": preparation,
+            "preparation_summary": preparation_summary,
             "evaluation_authorized": (
                 selected_instance,
                 selected_revision,
@@ -460,6 +621,9 @@ class ChatbotAgentUIService:
                     (selected_instance, selected_revision), []
                 )
             ),
+            "inference_question": self.state.pending_inference.get(
+                (selected_instance, selected_revision)
+            ),
             "examinations": examinations,
             "provider_mode": self.provider_mode,
             "embedding_model": self.embedding_model,
@@ -468,7 +632,9 @@ class ChatbotAgentUIService:
             "maximum_sources": self.maximum_sources,
             "maximum_redirects": self.maximum_redirects,
             "maximum_discovered_sources": self.maximum_discovered_sources,
-            "maximum_discovery_depth": self.maximum_discovery_depth,
+            "acquisition_settings": self.state.acquisition_settings.get(
+                selected_revision, self.default_acquisition_settings
+            ) if selected_revision else self.default_acquisition_settings,
             "selected_instance_directory": (
                 self.state.instance_directories.get(selected_instance)
                 if selected_instance else None

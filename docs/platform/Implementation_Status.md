@@ -119,8 +119,8 @@ is not passed to the Research Workflow.
 
 The [Chatbot Agent](../chatbot-agent/index.md) implements portable directory-based
 instance and revision management, authorized server-side filesystem selection,
-safe confirmed instance deletion, bounded file, directory, web-page, website,
-repository-file, and repository-directory acquisition, extraction and chunking,
+safe confirmed instance deletion, bounded file, recursive directory, web-page,
+and recursive website acquisition, extraction and chunking,
 Ollama or deterministic embeddings, semantic/BM25/hybrid retrieval, sequential
 retrieval-only generation and independent support assessment, and a shared-shell
 Dashboard work area. Evaluation authorization is explicitly distinct from
@@ -128,6 +128,9 @@ formal acceptance; ordinary inference remains acceptance-gated. Versioned
 manifests, relative artifact references, integrity digests, and conflict guards
 preserve prepared revisions and conversations across process restarts. Pending
 source modifications create new revisions without altering prepared revisions.
+The Chatbot Dashboard derives source boundaries, recursively discovers bounded
+directory and website content without a user depth setting, and performs
+inference through nonblocking background runs with duplicate-submission guards.
 Dataset generation, fine-tuning, comparative evaluation, formal acceptance, and Phase 16–18 scope
 remain unimplemented. Mounted Google Drive remains subject to its weaker locking
 and atomic-write semantics. Test source exists, but no execution result or live model

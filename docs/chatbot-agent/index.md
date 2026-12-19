@@ -47,4 +47,6 @@ Increments 15.2 through 15.7b implement portable directory-based chatbot instanc
 
 Project-wide implementation and validation status are governed by the [Implementation Status](../platform/Implementation_Status.md) and [Project0 Validation Status](../platform/Project0_Validation_Status.md) documents.
 
+The current Dashboard exposes four general-purpose source types: File, recursively discovered Directory, Web Page, and recursively discovered bounded Website. Authorization boundaries are derived from the selected path or URL rather than entered separately. `PROJECT0_CHATBOT_MAXIMUM_DISCOVERY_DEPTH` has been removed; recursion is bounded by authorization, duplicate detection, timeouts, redirects, and the maximum acquired-source safeguard. Inference runs in the existing background-run infrastructure and prevents overlapping submissions for the active conversation.
+
 [Return to Project0](../index.md)

@@ -35,28 +35,22 @@ def create_chatbot_agent_router(
     runs = run_manager or BackgroundRunManager(max_workers=1)
 
     def parse_sources(
-        source_type: list[str], source_location: list[str], source_boundary: list[str]
+        source_type: list[str], source_location: list[str]
     ) -> tuple[ChatbotSourceDefinition, ...]:
-        if not (
-            len(source_type) == len(source_location) == len(source_boundary)
-        ):
+        if len(source_type) != len(source_location):
             raise HTTPException(400, "Source definition fields are incomplete.")
         try:
             return tuple(
-                ChatbotSourceDefinition(
-                    source_type=ChatbotSourceType(kind),
-                    location=location.strip(),
-                    boundary=boundary.strip(),
-                )
-                for kind, location, boundary in zip(
-                    source_type, source_location, source_boundary
-                )
-                if location.strip() and boundary.strip()
+                ui_service.define_source(ChatbotSourceType(kind), location)
+                for kind, location in zip(source_type, source_location)
+                if kind.strip() and location.strip()
             )
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
 
-    def render(request: Request, run_id: str | None = None) -> HTMLResponse:
+    def render(
+        request: Request, run_id: str | None = None, operation: str | None = None
+    ) -> HTMLResponse:
         context = build_dashboard_shell_context(request, "agent:chatbot")
         context.update(ui_service.page())
         context.update(
@@ -64,7 +58,7 @@ def create_chatbot_agent_router(
                 "active_navigation": "chatbot-agent",
                 "active_agent_name": "Chatbot Agent",
                 "system_state": "Running" if run_id else "Ready",
-                "system_operation": "Preparation" if run_id else None,
+                "system_operation": operation if run_id else None,
                 "llm_status": ui_service.provider_mode,
                 "model_roles": (
                     {"identifier": "embedding", "name": "Embedding", "model": ui_service.embedding_model},
@@ -72,6 +66,8 @@ def create_chatbot_agent_router(
                     {"identifier": "assessment", "name": "Assessment", "model": ui_service.assessment_model},
                 ),
                 "run_id": run_id,
+                "run_operation": operation,
+                "notice": request.query_params.get("notice"),
             }
         )
         return engine.TemplateResponse(
@@ -88,7 +84,7 @@ def create_chatbot_agent_router(
             ui_service.new_request()
         except ValueError as error:
             raise HTTPException(409, str(error)) from error
-        return RedirectResponse(PREFIX, 303)
+        return RedirectResponse(f"{PREFIX}?notice=Instance+closed", 303)
 
     @router.post("/instances")
     async def create_instance(
@@ -99,7 +95,7 @@ def create_chatbot_agent_router(
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
         return RedirectResponse(
-            f"{PREFIX}?instance_id={instance_id}&revision_id={revision_id}", 303
+            f"{PREFIX}?instance_id={instance_id}&revision_id={revision_id}&notice=Instance+created", 303
         )
 
     @router.post("/open")
@@ -108,7 +104,7 @@ def create_chatbot_agent_router(
             ui_service.open_instance(instance_directory)
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
-        return RedirectResponse(PREFIX, 303)
+        return RedirectResponse(f"{PREFIX}?notice=Instance+opened", 303)
 
     @router.post("/close")
     async def close_instance(instance_id: str = Form(...)) -> RedirectResponse:
@@ -116,7 +112,7 @@ def create_chatbot_agent_router(
             ui_service.close_instance(instance_id)
         except ValueError as error:
             raise HTTPException(409, str(error)) from error
-        return RedirectResponse(PREFIX, 303)
+        return RedirectResponse(f"{PREFIX}?notice=Instance+closed", 303)
 
     @router.post("/delete")
     async def delete_instance(
@@ -126,7 +122,7 @@ def create_chatbot_agent_router(
             ui_service.delete_instance(instance_directory, confirmation_name)
         except ValueError as error:
             raise HTTPException(409, str(error)) from error
-        return RedirectResponse(PREFIX, 303)
+        return RedirectResponse(f"{PREFIX}?notice=Instance+deleted", 303)
 
     @router.get("/filesystem")
     async def browse_filesystem(
@@ -169,13 +165,41 @@ def create_chatbot_agent_router(
         revision_id: str = Form(...),
         source_type: list[str] = Form(...),
         source_location: list[str] = Form(...),
-        source_boundary: list[str] = Form(...),
+        source_boundary: list[str] | None = Form(None),
     ) -> RedirectResponse:
-        sources = parse_sources(source_type, source_location, source_boundary)
+        sources = parse_sources(source_type, source_location)
         try:
             ui_service.save_sources(instance_id, revision_id, sources)
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
+        return RedirectResponse(PREFIX, 303)
+
+    @router.post("/acquisition-settings")
+    async def save_acquisition_settings(
+        instance_id: str = Form(...), revision_id: str = Form(...),
+        maximum_acquired_sources: int = Form(...),
+        timeout_seconds: float = Form(...), maximum_redirects: int = Form(...),
+    ) -> RedirectResponse:
+        try:
+            ui_service.save_acquisition_settings(
+                instance_id, revision_id, maximum_acquired_sources,
+                timeout_seconds, maximum_redirects,
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        return RedirectResponse(PREFIX, 303)
+
+    @router.post("/acquisition-settings/defaults")
+    async def restore_acquisition_settings(
+        instance_id: str = Form(...), revision_id: str = Form(...)
+    ) -> RedirectResponse:
+        defaults = ui_service.default_acquisition_settings
+        ui_service.save_acquisition_settings(
+            instance_id, revision_id,
+            int(defaults["maximum_acquired_sources"]),
+            float(defaults["timeout_seconds"]),
+            int(defaults["maximum_redirects"]),
+        )
         return RedirectResponse(PREFIX, 303)
 
     @router.post("/select")
@@ -199,9 +223,9 @@ def create_chatbot_agent_router(
         revision_id: str = Form(...),
         source_type: list[str] = Form(...),
         source_location: list[str] = Form(...),
-        source_boundary: list[str] = Form(...),
+        source_boundary: list[str] | None = Form(None),
     ) -> RedirectResponse:
-        sources = parse_sources(source_type, source_location, source_boundary)
+        sources = parse_sources(source_type, source_location)
         try:
             ui_service.save_sources(instance_id, revision_id, sources)
         except ValueError as error:
@@ -228,6 +252,7 @@ def create_chatbot_agent_router(
                 in {BackgroundRunState.COMPLETED, BackgroundRunState.FAILED}
                 else run_id
             ),
+            "Preparation",
         )
 
     @router.get("/progress")
@@ -253,6 +278,16 @@ def create_chatbot_agent_router(
         ui_service.authorize_evaluation(instance_id, revision_id)
         return RedirectResponse(PREFIX, 303)
 
+    @router.post("/new-conversation")
+    async def new_conversation(
+        instance_id: str = Form(...), revision_id: str = Form(...)
+    ) -> RedirectResponse:
+        try:
+            ui_service.new_conversation(instance_id, revision_id)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
+        return RedirectResponse(PREFIX, 303)
+
     @router.post("/ask")
     async def ask(
         instance_id: str = Form(...),
@@ -273,15 +308,14 @@ def create_chatbot_agent_router(
         generation_output_tokens: int = Form(1024),
         assessment_output_tokens: int = Form(1024),
     ) -> RedirectResponse:
-        ui_service.ask(
-            instance_id,
-            revision_id,
-            question,
-            RetrievalMethod(retrieval_method),
-            SemanticComparisonMetric(semantic_metric),
-            top_k,
-            candidate_pool_size,
-            InferenceModelConfiguration(
+        try:
+            ui_service.queue_inference(instance_id, revision_id, question)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
+        run = runs.submit("chatbot-inference", lambda: ui_service.ask(
+            instance_id, revision_id, question,
+            RetrievalMethod(retrieval_method), SemanticComparisonMetric(semantic_metric),
+            top_k, candidate_pool_size, InferenceModelConfiguration(
                 generation_model,
                 context_window_tokens=generation_context,
                 reserved_response_tokens=generation_output_tokens,
@@ -295,7 +329,29 @@ def create_chatbot_agent_router(
                 temperature=assessment_temperature,
                 timeout_seconds=assessment_timeout,
             ),
+        ))
+        return RedirectResponse(f"{PREFIX}/inference-runs/{run.run_id}", 303)
+
+    @router.get("/inference-runs/{run_id}", response_class=HTMLResponse)
+    async def inference_run(request: Request, run_id: str) -> HTMLResponse:
+        run = runs.get(run_id)
+        if run is None or run.agent_identifier != "chatbot-inference":
+            raise HTTPException(404, "Chatbot inference run not found.")
+        return render(
+            request,
+            None if run.state in {BackgroundRunState.COMPLETED, BackgroundRunState.FAILED} else run_id,
+            "Inference",
         )
-        return RedirectResponse(PREFIX, 303)
+
+    @router.get("/inference-progress")
+    async def inference_progress(run_id: str, revision_id: str) -> dict[str, object]:
+        run = runs.get(run_id)
+        if run is None or run.agent_identifier != "chatbot-inference":
+            raise HTTPException(404, "Chatbot inference run not found.")
+        value = ui_service.progress_for(revision_id)
+        value.update({"run_state": run.state.value, "result_url": f"{PREFIX}/inference-runs/{run_id}"})
+        if run.state is BackgroundRunState.FAILED:
+            value.update({"state": "failed", "error": run.error_message})
+        return value
 
     return router

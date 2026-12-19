@@ -18,7 +18,7 @@ from project0.models.chatbot_models import ChatbotInstance, ChatbotRevision
 
 
 FORMAT_NAME = "project0-chatbot-instance"
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 
 
 class ChatbotInstanceStoreError(ValueError):

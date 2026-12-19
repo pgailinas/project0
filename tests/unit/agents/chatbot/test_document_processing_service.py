@@ -50,7 +50,7 @@ def _snapshot(
         instance_id=instance_id,
         revision_id=revision_id,
         source_id=source_id,
-        source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+        source_type=ChatbotSourceType.FILE,
         origin=location,
         resolved_location=location,
         content=content,

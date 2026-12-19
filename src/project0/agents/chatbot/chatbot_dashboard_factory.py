@@ -57,11 +57,9 @@ def create_chatbot_agent_ui_service() -> ChatbotAgentUIService:
     batch_size = int(os.getenv("PROJECT0_CHATBOT_EMBEDDING_BATCH_SIZE", "32"))
     maximum_redirects = int(os.getenv("PROJECT0_CHATBOT_MAXIMUM_REDIRECTS", "5"))
     maximum_sources = int(os.getenv("PROJECT0_CHATBOT_MAXIMUM_SOURCES", "20"))
+    source_timeout = float(os.getenv("PROJECT0_CHATBOT_SOURCE_TIMEOUT_SECONDS", "30"))
     maximum_discovered_sources = int(
         os.getenv("PROJECT0_CHATBOT_MAXIMUM_DISCOVERED_SOURCES", "100")
-    )
-    maximum_discovery_depth = int(
-        os.getenv("PROJECT0_CHATBOT_MAXIMUM_DISCOVERY_DEPTH", "2")
     )
     configured_filesystem_roots = os.getenv(
         "PROJECT0_CHATBOT_FILESYSTEM_ROOTS", ""
@@ -121,12 +119,9 @@ def create_chatbot_agent_ui_service() -> ChatbotAgentUIService:
         raise ValueError("PROJECT0_CHATBOT_PROVIDER must be stub or ollama.")
     acquisition = ChatbotSourceAcquisitionService(
         instances,
-        timeout_seconds=float(
-            os.getenv("PROJECT0_CHATBOT_SOURCE_TIMEOUT_SECONDS", "30")
-        ),
+        timeout_seconds=source_timeout,
         maximum_redirects=maximum_redirects,
         maximum_discovered_sources=maximum_discovered_sources,
-        maximum_discovery_depth=maximum_discovery_depth,
     )
     processing = ChatbotDocumentProcessingService(instances)
     embeddings = ChatbotEmbeddingService(
@@ -149,6 +144,6 @@ def create_chatbot_agent_ui_service() -> ChatbotAgentUIService:
         maximum_sources,
         maximum_redirects,
         maximum_discovered_sources,
-        maximum_discovery_depth,
+        source_timeout,
         filesystem_service=ChatbotFilesystemService(filesystem_roots),
     )

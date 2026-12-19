@@ -70,7 +70,7 @@ def test_acquires_local_document_with_provenance(tmp_path: Path) -> None:
     instances = ChatbotInstanceService()
     instance_id, revision_id = _create_revision(instances)
     source = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+        source_type=ChatbotSourceType.FILE,
         location="guide.md",
         boundary=str(tmp_path),
     )
@@ -101,7 +101,7 @@ def test_rejects_local_path_outside_authorized_boundary(
     instances = ChatbotInstanceService()
     instance_id, revision_id = _create_revision(instances)
     source = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+        source_type=ChatbotSourceType.FILE,
         location="../outside.md",
         boundary=str(boundary),
     )
@@ -127,7 +127,7 @@ def test_acquires_repository_file_with_revision(tmp_path: Path) -> None:
     instances = ChatbotInstanceService()
     instance_id, revision_id = _create_revision(instances)
     source = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.REPOSITORY,
+        source_type=ChatbotSourceType.FILE,
         location="docs/reference.txt",
         boundary=str(tmp_path),
     )
@@ -217,12 +217,12 @@ def test_reports_duplicate_content(tmp_path: Path) -> None:
     instances = ChatbotInstanceService()
     instance_id, revision_id = _create_revision(instances)
     first = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+        source_type=ChatbotSourceType.FILE,
         location="first.txt",
         boundary=str(tmp_path),
     )
     second = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+        source_type=ChatbotSourceType.FILE,
         location="second.txt",
         boundary=str(tmp_path),
     )
@@ -245,12 +245,12 @@ def test_partial_acquisition_is_not_reported_as_completed(
     instances = ChatbotInstanceService()
     instance_id, revision_id = _create_revision(instances)
     available = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+        source_type=ChatbotSourceType.FILE,
         location="available.txt",
         boundary=str(tmp_path),
     )
     missing = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+        source_type=ChatbotSourceType.FILE,
         location="missing.txt",
         boundary=str(tmp_path),
     )
@@ -272,7 +272,7 @@ def test_empty_source_is_reported_as_failed(tmp_path: Path) -> None:
     instances = ChatbotInstanceService()
     instance_id, revision_id = _create_revision(instances)
     source = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.LOCAL_DOCUMENT,
+        source_type=ChatbotSourceType.FILE,
         location="empty.txt",
         boundary=str(tmp_path),
     )
@@ -318,7 +318,7 @@ def test_discovers_supported_documents_within_directory_boundary(tmp_path: Path)
     instances = ChatbotInstanceService()
     instance_id, revision_id = _create_revision(instances)
     source = ChatbotSourceDefinition(
-        ChatbotSourceType.DOCUMENT_DIRECTORY, str(documents), str(tmp_path)
+        ChatbotSourceType.DIRECTORY, str(documents), str(tmp_path)
     )
 
     result = ChatbotSourceAcquisitionService(instances).acquire(
@@ -350,7 +350,7 @@ def test_website_discovery_stays_within_authorized_boundary() -> None:
         "https://example.test/docs",
     )
     result = ChatbotSourceAcquisitionService(
-        instances, http_get=fake_get, maximum_discovery_depth=1
+        instances, http_get=fake_get
     ).acquire(_request(instance_id, revision_id, source))
 
     assert result.status is SourceAcquisitionStatus.COMPLETED
@@ -359,3 +359,58 @@ def test_website_discovery_stays_within_authorized_boundary() -> None:
         "https://example.test/docs/start",
         "https://example.test/docs/inside",
     }
+
+
+def test_website_discovery_recurses_without_a_depth_setting() -> None:
+    def fake_get(url: str, **kwargs: object) -> httpx.Response:
+        level = int(url.rsplit("/", 1)[-1])
+        content = (
+            f'<a href="/docs/{level + 1}">Next</a>'.encode()
+            if level < 4 else b"complete"
+        )
+        return _response(url, content=content, headers={"content-type": "text/html"})
+
+    instances = ChatbotInstanceService()
+    instance_id, revision_id = _create_revision(instances)
+    result = ChatbotSourceAcquisitionService(
+        instances, http_get=fake_get, maximum_discovered_sources=10
+    ).acquire(_request(
+        instance_id,
+        revision_id,
+        ChatbotSourceDefinition(
+            ChatbotSourceType.WEBSITE,
+            "https://example.test/docs/0",
+            "https://example.test/docs",
+        ),
+    ))
+
+    assert result.status is SourceAcquisitionStatus.COMPLETED
+    assert len(result.snapshots) == 5
+    assert max(item.metadata["discovery_level"] for item in result.snapshots) == 4
+
+
+def test_discovery_limit_is_reported_as_partial() -> None:
+    def fake_get(url: str, **kwargs: object) -> httpx.Response:
+        level = int(url.rsplit("/", 1)[-1])
+        return _response(
+            url,
+            content=f'<a href="/docs/{level + 1}">Next</a>'.encode(),
+            headers={"content-type": "text/html"},
+        )
+
+    instances = ChatbotInstanceService()
+    instance_id, revision_id = _create_revision(instances)
+    result = ChatbotSourceAcquisitionService(
+        instances, http_get=fake_get, maximum_discovered_sources=2
+    ).acquire(_request(
+        instance_id,
+        revision_id,
+        ChatbotSourceDefinition(
+            ChatbotSourceType.WEBSITE,
+            "https://example.test/docs/0",
+            "https://example.test/docs",
+        ),
+    ))
+
+    assert result.status is SourceAcquisitionStatus.PARTIAL
+    assert "partial" in result.failures[0].error.message

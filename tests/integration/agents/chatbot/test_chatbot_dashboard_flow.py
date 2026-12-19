@@ -49,10 +49,7 @@ def test_dashboard_registers_chatbot_navigation_routes_and_assets(
     assert "Runtime configuration" not in created.text
     assert "Advanced Configuration" in created.text
     assert "Prepare Knowledge" in created.text
-    for source_label in (
-        "Document", "Document Directory", "Web Page", "Website",
-        "Repository File", "Repository Directory",
-    ):
+    for source_label in ("File", "Directory", "Web Page", "Website"):
         assert source_label in created.text
 
 

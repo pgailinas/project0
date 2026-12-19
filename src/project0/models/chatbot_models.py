@@ -72,12 +72,10 @@ class ChatbotErrorCode(StrEnum):
 class ChatbotSourceType(StrEnum):
     """Supported authoritative source location types."""
 
-    LOCAL_DOCUMENT = "local_document"
-    DOCUMENT_DIRECTORY = "document_directory"
+    FILE = "file"
+    DIRECTORY = "directory"
     WEB_PAGE = "web_page"
     WEBSITE = "website"
-    REPOSITORY = "repository"
-    REPOSITORY_DIRECTORY = "repository_directory"
 
 
 class SourceAcquisitionStatus(StrEnum):
