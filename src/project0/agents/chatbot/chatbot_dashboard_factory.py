@@ -54,6 +54,12 @@ def create_chatbot_agent_ui_service() -> ChatbotAgentUIService:
     batch_size = int(os.getenv("PROJECT0_CHATBOT_EMBEDDING_BATCH_SIZE", "32"))
     maximum_redirects = int(os.getenv("PROJECT0_CHATBOT_MAXIMUM_REDIRECTS", "5"))
     maximum_sources = int(os.getenv("PROJECT0_CHATBOT_MAXIMUM_SOURCES", "20"))
+    maximum_discovered_sources = int(
+        os.getenv("PROJECT0_CHATBOT_MAXIMUM_DISCOVERED_SOURCES", "100")
+    )
+    maximum_discovery_depth = int(
+        os.getenv("PROJECT0_CHATBOT_MAXIMUM_DISCOVERY_DEPTH", "2")
+    )
     instances = ChatbotInstanceService()
     embedding_configuration = EmbeddingConfiguration(
         model_name=(
@@ -102,6 +108,8 @@ def create_chatbot_agent_ui_service() -> ChatbotAgentUIService:
             os.getenv("PROJECT0_CHATBOT_SOURCE_TIMEOUT_SECONDS", "30")
         ),
         maximum_redirects=maximum_redirects,
+        maximum_discovered_sources=maximum_discovered_sources,
+        maximum_discovery_depth=maximum_discovery_depth,
     )
     processing = ChatbotDocumentProcessingService(instances)
     embeddings = ChatbotEmbeddingService(
@@ -123,4 +131,6 @@ def create_chatbot_agent_ui_service() -> ChatbotAgentUIService:
         assessment_model,
         maximum_sources,
         maximum_redirects,
+        maximum_discovered_sources,
+        maximum_discovery_depth,
     )

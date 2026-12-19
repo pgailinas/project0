@@ -160,7 +160,7 @@ def test_acquires_only_explicit_website_url() -> None:
     instances = ChatbotInstanceService()
     instance_id, revision_id = _create_revision(instances)
     source = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.WEBSITE,
+        source_type=ChatbotSourceType.WEB_PAGE,
         location="https://example.test/docs/start",
         boundary="https://example.test/docs",
     )
@@ -191,7 +191,7 @@ def test_rejects_redirect_outside_website_boundary() -> None:
     instances = ChatbotInstanceService()
     instance_id, revision_id = _create_revision(instances)
     source = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.WEBSITE,
+        source_type=ChatbotSourceType.WEB_PAGE,
         location="https://example.test/docs/start",
         boundary="https://example.test/docs",
     )
@@ -295,7 +295,7 @@ def test_acquisition_enforces_instance_revision_isolation() -> None:
     )
     second_instance_id, _ = _create_revision(instances, "Second")
     source = ChatbotSourceDefinition(
-        source_type=ChatbotSourceType.WEBSITE,
+        source_type=ChatbotSourceType.WEB_PAGE,
         location="https://example.test/docs",
         boundary="https://example.test/docs",
     )
@@ -307,3 +307,55 @@ def test_acquisition_enforces_instance_revision_isolation() -> None:
 
     assert first_instance_id != second_instance_id
     assert error_info.value.error.code is ChatbotErrorCode.IDENTITY_MISMATCH
+
+
+def test_discovers_supported_documents_within_directory_boundary(tmp_path: Path) -> None:
+    documents = tmp_path / "documents"
+    documents.mkdir()
+    (documents / "one.md").write_text("one", encoding="utf-8")
+    (documents / "two.txt").write_text("two", encoding="utf-8")
+    (documents / "ignored.bin").write_bytes(b"ignored")
+    instances = ChatbotInstanceService()
+    instance_id, revision_id = _create_revision(instances)
+    source = ChatbotSourceDefinition(
+        ChatbotSourceType.DOCUMENT_DIRECTORY, str(documents), str(tmp_path)
+    )
+
+    result = ChatbotSourceAcquisitionService(instances).acquire(
+        _request(instance_id, revision_id, source)
+    )
+
+    assert result.status is SourceAcquisitionStatus.COMPLETED
+    assert {Path(item.resolved_location).name for item in result.snapshots} == {
+        "one.md", "two.txt"
+    }
+
+
+def test_website_discovery_stays_within_authorized_boundary() -> None:
+    requested: list[str] = []
+
+    def fake_get(url: str, **kwargs: object) -> httpx.Response:
+        requested.append(url)
+        content = (
+            b'<a href="/docs/inside">Inside</a><a href="/outside">Outside</a>'
+            if url.endswith("/start") else b"inside"
+        )
+        return _response(url, content=content, headers={"content-type": "text/html"})
+
+    instances = ChatbotInstanceService()
+    instance_id, revision_id = _create_revision(instances)
+    source = ChatbotSourceDefinition(
+        ChatbotSourceType.WEBSITE,
+        "https://example.test/docs/start",
+        "https://example.test/docs",
+    )
+    result = ChatbotSourceAcquisitionService(
+        instances, http_get=fake_get, maximum_discovery_depth=1
+    ).acquire(_request(instance_id, revision_id, source))
+
+    assert result.status is SourceAcquisitionStatus.COMPLETED
+    assert all("/outside" not in value for value in requested)
+    assert {item.resolved_location for item in result.snapshots} == {
+        "https://example.test/docs/start",
+        "https://example.test/docs/inside",
+    }

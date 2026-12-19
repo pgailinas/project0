@@ -101,10 +101,19 @@
                             <dt>LLM Runtime</dt>
                             <dd id="system-status-llm">{{ llm_status | default("Not configured") }}</dd>
                         </div>
+                        {% if model_roles %}
+                        {% for role in model_roles %}
+                        <div class="status-row">
+                            <dt>{{ role.name }}</dt>
+                            <dd id="system-status-model-{{ role.identifier }}">{{ role.model }}</dd>
+                        </div>
+                        {% endfor %}
+                        {% else %}
                         <div class="status-row">
                             <dt>Model</dt>
                             <dd id="system-status-llm-model">{{ llm_model | default("Unavailable") }}</dd>
                         </div>
+                        {% endif %}
                         <div class="status-row">
                             <dt>GPU</dt>
                             <dd id="system-status-gpu">{{ gpu_name | default("Unavailable") }}</dd>

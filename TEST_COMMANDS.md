@@ -171,6 +171,7 @@ python -m pytest tests/unit/agents/chatbot/test_embedding_service.py -v
 python -m pytest tests/unit/agents/chatbot/test_retrieval_service.py -v
 python -m pytest tests/unit/agents/chatbot/test_inference_service.py -v
 python -m pytest tests/unit/agents/chatbot/test_chatbot_agent_ui_service.py -v
+python -m pytest tests/unit/agents/chatbot/test_chatbot_instance_store.py -v
 python -m pytest tests/integration/agents/chatbot/test_retrieval_inference_flow.py -v
 python -m pytest tests/integration/agents/chatbot/test_chatbot_dashboard_flow.py -v
 python -m pytest tests/acceptance/agents/chatbot/test_chatbot_agent_ui_acceptance.py -v
@@ -348,6 +349,8 @@ export PROJECT0_CHATBOT_EMBEDDING_BATCH_SIZE=32
 export PROJECT0_CHATBOT_SOURCE_TIMEOUT_SECONDS=30
 export PROJECT0_CHATBOT_MAXIMUM_REDIRECTS=5
 export PROJECT0_CHATBOT_MAXIMUM_SOURCES=20
+export PROJECT0_CHATBOT_MAXIMUM_DISCOVERED_SOURCES=100
+export PROJECT0_CHATBOT_MAXIMUM_DISCOVERY_DEPTH=2
 python -m project0.dashboard.dashboard_app
 ```
 

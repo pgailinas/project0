@@ -25,7 +25,9 @@ def test_prepares_authorizes_and_converses_with_isolated_revision(
     service = _service(monkeypatch)
     source = tmp_path / "guide.md"
     source.write_text("# Guide\nProject0 uses authoritative evidence.", encoding="utf-8")
-    instance_id, revision_id = service.create_instance("Assistant")
+    instance_id, revision_id = service.create_instance(
+        "Assistant", str(tmp_path / "assistant-instance")
+    )
 
     preparation = service.prepare(
         instance_id,
@@ -68,7 +70,9 @@ def test_preparation_failure_is_structured_and_does_not_authorize(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     service = _service(monkeypatch)
-    instance_id, revision_id = service.create_instance("Assistant")
+    instance_id, revision_id = service.create_instance(
+        "Assistant", str(tmp_path / "assistant-instance")
+    )
     outside = tmp_path.parent / "outside.md"
 
     with pytest.raises(ValueError, match="No source snapshots"):

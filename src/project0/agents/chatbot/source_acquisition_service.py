@@ -12,10 +12,12 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from hashlib import sha256
+from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
 from typing import Callable
 from urllib.parse import urljoin, urlsplit
+from uuid import NAMESPACE_URL, uuid5
 
 import httpx
 
@@ -53,11 +55,17 @@ class ChatbotSourceAcquisitionService:
         repository_revision_resolver: RepositoryRevisionResolver | None = None,
         timeout_seconds: float = 30.0,
         maximum_redirects: int = 5,
+        maximum_discovered_sources: int = 100,
+        maximum_discovery_depth: int = 2,
     ) -> None:
         if timeout_seconds <= 0:
             raise ValueError("Source timeout must be positive.")
         if maximum_redirects < 0:
             raise ValueError("Maximum redirects cannot be negative.")
+        if maximum_discovered_sources < 1:
+            raise ValueError("Maximum discovered sources must be positive.")
+        if maximum_discovery_depth < 0:
+            raise ValueError("Maximum discovery depth cannot be negative.")
         self._instance_service = instance_service
         self._http_get = http_get
         self._repository_revision_resolver = (
@@ -65,6 +73,8 @@ class ChatbotSourceAcquisitionService:
         )
         self._timeout_seconds = timeout_seconds
         self._maximum_redirects = maximum_redirects
+        self._maximum_discovered_sources = maximum_discovered_sources
+        self._maximum_discovery_depth = maximum_discovery_depth
 
     def acquire(
         self,
@@ -80,7 +90,37 @@ class ChatbotSourceAcquisitionService:
         failures: list[SourceAcquisitionFailure] = []
         first_source_by_digest: dict[str, str] = {}
 
+        expanded_sources: list[ChatbotSourceDefinition] = []
         for source in request.sources:
+            try:
+                discovered = self._discover(source)
+                if not discovered:
+                    raise OSError("Source discovery found no supported content.")
+                expanded_sources.extend(discovered)
+                if (
+                    source.source_type in {
+                        ChatbotSourceType.DOCUMENT_DIRECTORY,
+                        ChatbotSourceType.WEBSITE,
+                        ChatbotSourceType.REPOSITORY_DIRECTORY,
+                    }
+                    and len(discovered) >= self._maximum_discovered_sources
+                ):
+                    failures.append(self._failure(
+                        request, source, ChatbotErrorCode.SOURCE_INACCESSIBLE,
+                        "Source discovery reached its configured item limit; acquisition is partial.",
+                    ))
+            except SourceBoundaryError as error:
+                failures.append(self._failure(
+                    request, source, ChatbotErrorCode.SOURCE_BOUNDARY_VIOLATION,
+                    str(error),
+                ))
+            except (OSError, httpx.HTTPError, ValueError) as error:
+                failures.append(self._failure(
+                    request, source, ChatbotErrorCode.SOURCE_INACCESSIBLE,
+                    f"Source discovery failed: {error}",
+                ))
+
+        for source in expanded_sources:
             try:
                 snapshot = self._acquire_source(request, source)
             except SourceBoundaryError as error:
@@ -150,11 +190,100 @@ class ChatbotSourceAcquisitionService:
         request: SourceAcquisitionRequest,
         source: ChatbotSourceDefinition,
     ) -> ChatbotSourceSnapshot:
-        if source.source_type is ChatbotSourceType.WEBSITE:
+        if source.source_type in {
+            ChatbotSourceType.WEB_PAGE,
+            ChatbotSourceType.WEBSITE,
+        }:
             return self._acquire_website(request, source)
         if source.source_type is ChatbotSourceType.REPOSITORY:
             return self._acquire_file(request, source, repository=True)
         return self._acquire_file(request, source, repository=False)
+
+    def _discover(
+        self, source: ChatbotSourceDefinition
+    ) -> list[ChatbotSourceDefinition]:
+        if source.source_type in {
+            ChatbotSourceType.DOCUMENT_DIRECTORY,
+            ChatbotSourceType.REPOSITORY_DIRECTORY,
+        }:
+            return self._discover_directory(source)
+        if source.source_type is ChatbotSourceType.WEBSITE:
+            return self._discover_website(source)
+        return [source]
+
+    def _discover_directory(
+        self, source: ChatbotSourceDefinition
+    ) -> list[ChatbotSourceDefinition]:
+        boundary = Path(source.boundary).expanduser().resolve()
+        directory = Path(source.location).expanduser()
+        directory = directory.resolve() if directory.is_absolute() else (boundary / directory).resolve()
+        try:
+            directory.relative_to(boundary)
+        except ValueError as error:
+            raise SourceBoundaryError(
+                "Discovery directory resolves outside its authorized boundary."
+            ) from error
+        if not directory.is_dir():
+            raise OSError("Discovery location is not a readable directory.")
+        suffixes = {".md", ".markdown", ".txt", ".html", ".htm", ".pdf"}
+        leaf_type = (
+            ChatbotSourceType.REPOSITORY
+            if source.source_type is ChatbotSourceType.REPOSITORY_DIRECTORY
+            else ChatbotSourceType.LOCAL_DOCUMENT
+        )
+        paths = [
+            path for path in sorted(directory.rglob("*"))
+            if path.is_file() and path.suffix.casefold() in suffixes
+            and len(path.relative_to(directory).parts) <= self._maximum_discovery_depth + 1
+        ][: self._maximum_discovered_sources]
+        return [self._discovered_definition(source, leaf_type, str(path)) for path in paths]
+
+    def _discover_website(
+        self, source: ChatbotSourceDefinition
+    ) -> list[ChatbotSourceDefinition]:
+        pending = [(source.location, 0)]
+        seen: set[str] = set()
+        discovered: list[ChatbotSourceDefinition] = []
+        while pending and len(discovered) < self._maximum_discovered_sources:
+            location, depth = pending.pop(0)
+            if location in seen:
+                continue
+            self._validate_web_boundary(location, source.boundary)
+            seen.add(location)
+            discovered.append(self._discovered_definition(
+                source, ChatbotSourceType.WEB_PAGE, location
+            ))
+            if depth >= self._maximum_discovery_depth:
+                continue
+            response = self._http_get(
+                location, follow_redirects=False, timeout=self._timeout_seconds
+            )
+            response.raise_for_status()
+            parser = _LinkParser()
+            parser.feed(response.text)
+            for href in parser.links:
+                candidate = urljoin(str(response.url), href).split("#", 1)[0]
+                try:
+                    self._validate_web_boundary(candidate, source.boundary)
+                except SourceBoundaryError:
+                    continue
+                if candidate not in seen:
+                    pending.append((candidate, depth + 1))
+        return discovered
+
+    @staticmethod
+    def _discovered_definition(
+        parent: ChatbotSourceDefinition,
+        source_type: ChatbotSourceType,
+        location: str,
+    ) -> ChatbotSourceDefinition:
+        return ChatbotSourceDefinition(
+            source_type=source_type,
+            location=location,
+            boundary=parent.boundary,
+            required=parent.required,
+            source_id=str(uuid5(NAMESPACE_URL, f"{parent.source_id}:{location}")),
+        )
 
     def _acquire_file(
         self,
@@ -248,6 +377,15 @@ class ChatbotSourceAcquisitionService:
                 "Website source must use HTTP or HTTPS."
             )
         if (
+            location_parts.username
+            or location_parts.password
+            or boundary_parts.username
+            or boundary_parts.password
+        ):
+            raise SourceBoundaryError(
+                "Website source URLs must not contain persisted credentials."
+            )
+        if (
             location_parts.scheme.casefold()
             != boundary_parts.scheme.casefold()
             or location_parts.netloc.casefold()
@@ -328,3 +466,16 @@ def _resolve_repository_revision(repository_root: Path) -> str | None:
         return None
     revision = result.stdout.strip()
     return revision or None
+
+
+class _LinkParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.links: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.casefold() != "a":
+            return
+        for name, value in attrs:
+            if name.casefold() == "href" and value:
+                self.links.append(value)

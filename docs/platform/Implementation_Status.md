@@ -117,15 +117,18 @@ is not passed to the Research Workflow.
 
 ### Chatbot Agent
 
-The [Chatbot Agent](../chatbot-agent/index.md) implements process-local instance
-and revision management, bounded source acquisition, extraction and chunking,
+The [Chatbot Agent](../chatbot-agent/index.md) implements portable directory-based
+instance and revision management, bounded file, directory, web-page, website,
+repository-file, and repository-directory acquisition, extraction and chunking,
 Ollama or deterministic embeddings, semantic/BM25/hybrid retrieval, sequential
 retrieval-only generation and independent support assessment, and a shared-shell
 Dashboard work area. Evaluation authorization is explicitly distinct from
-formal acceptance; ordinary inference remains acceptance-gated. State and
-prepared artifacts are not durable across process restarts. Dataset generation,
+formal acceptance; ordinary inference remains acceptance-gated. Versioned
+manifests, relative artifact references, integrity digests, and conflict guards
+preserve prepared revisions and conversations across process restarts. Dataset generation,
 fine-tuning, comparative evaluation, durable artifacts, and Phase 16–18 scope
-remain unimplemented. Test source exists, but no execution result or live model
+remain unimplemented. Mounted Google Drive remains subject to its weaker locking
+and atomic-write semantics. Test source exists, but no execution result or live model
 feasibility claim is established by this update.
 
 ### Agent Skills

@@ -43,6 +43,12 @@ def create_chatbot_agent_router(
                 "active_agent_name": "Chatbot Agent",
                 "system_state": "Running" if run_id else "Ready",
                 "system_operation": "Preparation" if run_id else None,
+                "llm_status": ui_service.provider_mode,
+                "model_roles": (
+                    {"identifier": "embedding", "name": "Embedding Model", "model": ui_service.embedding_model},
+                    {"identifier": "generation", "name": "Generation Model", "model": ui_service.generation_model},
+                    {"identifier": "assessment", "name": "Assessment Model", "model": ui_service.assessment_model},
+                ),
                 "run_id": run_id,
             }
         )
@@ -55,11 +61,32 @@ def create_chatbot_agent_router(
         return render(request)
 
     @router.post("/instances")
-    async def create_instance(name: str = Form("")) -> RedirectResponse:
-        instance_id, revision_id = ui_service.create_instance(name)
+    async def create_instance(
+        name: str = Form(""), destination_directory: str = Form(...)
+    ) -> RedirectResponse:
+        try:
+            instance_id, revision_id = ui_service.create_instance(name, destination_directory)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
         return RedirectResponse(
             f"{PREFIX}?instance_id={instance_id}&revision_id={revision_id}", 303
         )
+
+    @router.post("/open")
+    async def open_instance(instance_directory: str = Form(...)) -> RedirectResponse:
+        try:
+            ui_service.open_instance(instance_directory)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        return RedirectResponse(PREFIX, 303)
+
+    @router.post("/close")
+    async def close_instance(instance_id: str = Form(...)) -> RedirectResponse:
+        try:
+            ui_service.close_instance(instance_id)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
+        return RedirectResponse(PREFIX, 303)
 
     @router.post("/revisions")
     async def create_revision(instance_id: str = Form(...)) -> RedirectResponse:

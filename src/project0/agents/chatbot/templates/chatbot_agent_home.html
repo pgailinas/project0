@@ -1,13 +1,15 @@
 {% extends "dashboard.html" %}
 {% block page_title %}Chatbot Agent{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="/agents/chatbot/css/chatbot_agent.css">{% endblock %}
-{% block breadcrumb %}<a href="/">Project0</a><span>/</span><span>Chatbot Agent</span>{% endblock %}
+{% block breadcrumb %}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Project0</a><span aria-hidden="true">/</span><span>Chatbot Agent</span></nav>{% endblock %}
 {% block context_toolbar %}
-<div class="context-toolbar__group"><span class="status-badge">{{ provider_mode | upper }}</span><span>{{ embedding_model }} · {{ generation_model }} · {{ assessment_model }}</span></div>
+<div class="context-toolbar__group"><a class="button button--secondary" href="/agents/chatbot">New Request</a><a class="button button--secondary" href="https://pgailinas.github.io/project0/chatbot-agent/" target="_blank" rel="noopener noreferrer">Agent Docs</a></div>
 {% endblock %}
 {% block work_area %}
 <section class="agent-work-area chatbot-agent">
-  <header class="work-area-header"><div><p class="work-area-eyebrow">AI Agent</p><h1>Chatbot Agent</h1><p>Prepare authoritative sources and test retrieval-only, independently assessed answers.</p></div></header>
+  <header class="work-area-header"><div><p class="work-area-eyebrow">AI Agent</p><h1 id="chatbot-agent-title">Chatbot Agent</h1><p>Prepare authoritative knowledge and test retrieval-only, independently assessed answers.</p></div><div class="status-badge status-badge--{{ 'running' if run_id else 'ready' }}" aria-label="Workflow status">{{ 'Preparing' if run_id else 'Available' }}</div></header>
+
+  <section class="workflow-progress workflow-progress--{{ 'running' if run_id else 'ready' }}" aria-labelledby="chatbot-workflow-title"><div class="workflow-progress__heading"><div><p class="panel-eyebrow">Workflow</p><h2 id="chatbot-workflow-title">Chatbot Workflow</h2></div><p>Configure an instance, prepare a revision, authorize evaluation, and ask questions.</p></div><ol class="workflow-progress__steps"><li class="workflow-progress__step"><span class="workflow-progress__marker"></span><span class="workflow-progress__label">Instance</span></li><li class="workflow-progress__step"><span class="workflow-progress__marker"></span><span class="workflow-progress__label">Sources</span></li><li class="workflow-progress__step"><span class="workflow-progress__marker"></span><span class="workflow-progress__label">Preparation</span></li><li class="workflow-progress__step"><span class="workflow-progress__marker"></span><span class="workflow-progress__label">Evaluation</span></li><li class="workflow-progress__step"><span class="workflow-progress__marker"></span><span class="workflow-progress__label">Conversation</span></li></ol></section>
 
   {% if run_id %}
   <section class="content-panel" id="preparation-progress" data-run-id="{{ run_id }}" data-revision-id="{{ selected_revision_id }}">
@@ -16,25 +18,24 @@
   {% endif %}
   {% if preparation_progress.state == "failed" %}<section class="message-panel message-panel--error" role="alert"><h2>Preparation failed</h2><p>{{ preparation_progress.error }}</p></section>{% endif %}
 
-  <div class="chatbot-grid">
+  <div>
     <section class="content-panel"><h2>Chatbot instances</h2>
-      <form method="post" action="/agents/chatbot/instances" class="inline-form"><label>Name <input name="name" required placeholder="Knowledge assistant"></label><button class="button button--primary">Create instance</button></form>
+      <div class="instance-actions"><form method="post" action="/agents/chatbot/instances" class="stacked-form"><h3>Create New Instance</h3><label>Name <input name="name" required placeholder="Knowledge assistant"></label><label>Destination directory <input name="destination_directory" required placeholder="/home/ubuntu/Documents/my-chatbot"></label><p class="form-help">The destination must not already exist. Instance artifacts remain outside the Project0 repository.</p><button class="button button--primary">Create instance</button></form><form method="post" action="/agents/chatbot/open" class="stacked-form"><h3>Open Existing Instance</h3><label>Instance directory <input name="instance_directory" required placeholder="/home/ubuntu/Documents/my-chatbot"></label><p class="form-help">Open a portable Project0 chatbot instance by its local or mounted-drive path.</p><button class="button button--secondary">Open instance</button></form></div>
       {% if instances %}
       <form method="post" action="/agents/chatbot/select-instance" class="inline-form"><label>Instance<select name="instance_id" id="instance-select" required>{% for instance in instances %}<option value="{{ instance.instance_id }}" {% if instance.instance_id == selected_instance_id %}selected{% endif %}>{{ instance.name }} — {{ instance.status.value }}</option>{% endfor %}</select></label><button class="button button--secondary">Select instance</button></form>
       <form method="post" action="/agents/chatbot/select" class="inline-form"><input type="hidden" name="instance_id" value="{{ selected_instance_id }}"><label>Revision<select name="revision_id" required>{% for revision in revisions %}<option value="{{ revision.revision_id }}" {% if revision.revision_id == selected_revision_id %}selected{% endif %}>Revision {{ revision.sequence_number }} — {{ revision.status.value }}</option>{% endfor %}</select></label><button class="button button--secondary">Select revision</button></form>
       <form method="post" action="/agents/chatbot/revisions"><input type="hidden" name="instance_id" value="{{ selected_instance_id }}"><button class="button button--secondary">Create new revision</button></form>
+      <form method="post" action="/agents/chatbot/close"><input type="hidden" name="instance_id" value="{{ selected_instance_id }}"><button class="button button--secondary">Close instance</button></form><p class="form-help">Open directory: {{ selected_instance_directory }}</p>
       {% endif %}
     </section>
-
-    <section class="content-panel"><h2>Runtime configuration</h2><dl class="summary-list"><div><dt>Provider mode</dt><dd>{{ provider_mode }}</dd></div><div><dt>Embedding</dt><dd>{{ embedding_model }}</dd></div><div><dt>Generation</dt><dd>{{ generation_model }}</dd></div><div><dt>Assessment</dt><dd>{{ assessment_model }}</dd></div><div><dt>Source limit</dt><dd>{{ maximum_sources }}</dd></div><div><dt>Redirect limit</dt><dd>{{ maximum_redirects }}</dd></div></dl></section>
   </div>
 
   {% if selected_revision_id and not preparation %}
-  <section class="content-panel"><h2>Authoritative sources</h2><p>Each source is read-only and constrained to its explicit boundary. Website acquisition does not follow page links.</p>
+  <section class="content-panel"><h2>Knowledge sources</h2><p>Sources are read-only and constrained to explicit filesystem or website boundaries. Supported document formats: Markdown, plain text, HTML, and text-extractable PDF.</p><p class="form-help">At most {{ maximum_sources }} source definitions; discovery returns at most {{ maximum_discovered_sources }} items through depth {{ maximum_discovery_depth }}; redirects are limited to {{ maximum_redirects }}.</p>
     <form method="post" action="/agents/chatbot/prepare" id="source-form" class="stacked-form">
       <input type="hidden" name="instance_id" value="{{ selected_instance_id }}"><input type="hidden" name="revision_id" value="{{ selected_revision_id }}">
       <div id="source-list">
-        {% for index in [1, 2] %}<div class="source-row"><label>Type<select name="source_type"><option value="website">Website URL</option><option value="local_document">Local document</option><option value="repository">Repository file</option></select></label><label>Location<input name="source_location" required placeholder="https://example.org/guide"></label><label>Authorized boundary<input name="source_boundary" required placeholder="https://example.org/"></label><button type="button" class="button button--secondary remove-source">Remove</button></div>{% endfor %}
+        {% for index in [1, 2] %}<div class="source-row"><label>Type<select name="source_type" class="source-type"><option value="local_document">Document</option><option value="document_directory">Document Directory</option><option value="web_page">Web Page</option><option value="website">Website</option><option value="repository">Repository File</option><option value="repository_directory">Repository Directory</option></select></label><label>Location<input name="source_location" class="source-location" required placeholder="/path/to/document.md"></label><label>Authorized boundary<input name="source_boundary" class="source-boundary" required placeholder="/authorized/directory"></label><button type="button" class="button button--secondary remove-source">Remove</button></div>{% endfor %}
       </div><button type="button" class="button button--secondary" id="add-source">Add source</button><button class="button button--primary">Prepare revision</button>
     </form>
   </section>
@@ -59,6 +60,6 @@
 </section>
 {% endblock %}
 {% block scripts %}<script>
-const list=document.getElementById('source-list');const add=document.getElementById('add-source');if(add){add.addEventListener('click',()=>{const row=list.querySelector('.source-row').cloneNode(true);row.querySelectorAll('input').forEach(i=>i.value='');list.appendChild(row);});list.addEventListener('click',e=>{if(e.target.classList.contains('remove-source')&&list.children.length>1)e.target.closest('.source-row').remove();});}
+const list=document.getElementById('source-list');const add=document.getElementById('add-source');const hints={local_document:['/path/to/document.md','/authorized/directory'],document_directory:['/path/to/documents','/authorized/directory'],web_page:['https://example.org/guide','https://example.org/'],website:['https://example.org/docs/','https://example.org/docs/'],repository:['docs/guide.md','/path/to/repository'],repository_directory:['docs','/path/to/repository']};function updateSource(row){const values=hints[row.querySelector('.source-type').value];row.querySelector('.source-location').placeholder=values[0];row.querySelector('.source-boundary').placeholder=values[1];}if(add){add.addEventListener('click',()=>{const row=list.querySelector('.source-row').cloneNode(true);row.querySelectorAll('input').forEach(i=>i.value='');list.appendChild(row);updateSource(row);});list.addEventListener('change',e=>{if(e.target.classList.contains('source-type'))updateSource(e.target.closest('.source-row'));});list.addEventListener('click',e=>{if(e.target.classList.contains('remove-source')&&list.children.length>1)e.target.closest('.source-row').remove();});list.querySelectorAll('.source-row').forEach(updateSource);}
 const progress=document.getElementById('preparation-progress');if(progress){const poll=()=>fetch(`/agents/chatbot/progress?run_id=${progress.dataset.runId}&revision_id=${progress.dataset.revisionId}`).then(r=>r.json()).then(data=>{document.getElementById('preparation-stage').textContent=`${data.stage}: ${data.state}`;document.getElementById('preparation-counts').textContent=JSON.stringify(data);if(['completed','failed'].includes(data.run_state))location.href=data.result_url;else setTimeout(poll,1000);});poll();}
 </script>{% endblock %}

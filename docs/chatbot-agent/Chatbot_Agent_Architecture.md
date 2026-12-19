@@ -103,7 +103,7 @@ Chatbot instance
   Conversations associated with selected revisions and configurations
 ```
 
-This is an ownership model, not a prescribed directory structure or database schema. Shared unmodified base models and generic services may be reused. Domain-specific evidence, derived artifacts, and conversation context shall not be implicitly shared between instances.
+The implemented storage realization is a self-contained user-managed directory with a versioned `instance.json` manifest, revision artifact directories, relative internal references, and SHA-256 integrity records. Content-addressed generation files prevent an interrupted replacement from invalidating the manifest's previously valid artifact reference. Shared unmodified base models remain external to instance directories. Domain-specific evidence, derived artifacts, and conversation context are not implicitly shared between instances.
 
 Execution status, evaluation outcome, and user acceptance are distinct. A completed preparation run does not by itself authorize inference. Activation requires threshold satisfaction, verified required artifacts, and user acceptance. Preparing a replacement shall not invalidate an earlier accepted revision; incomplete or failed artifacts shall not replace accepted artifacts.
 
@@ -161,4 +161,4 @@ Architectural verification shall cover workflow separation, source provenance, p
 
 Foundation-model training from scratch, unrestricted crawling, image-only PDF OCR, guaranteed factual correctness, complete semantic interpretation of model internals, and automatic recovery of interrupted execution are outside the approved functional scope. Persistent artifacts do not imply checkpoint-level recovery.
 
-The physical storage model, provider capability contracts, supported models, execution frameworks, resource feasibility, background execution integration, cancellation semantics, and exact platform interface changes remain unresolved design dependencies. The proposed architecture does not claim that these capabilities are already implemented or validated. No VideoQA-specific processing is required by the reusable architecture.
+Provider capability contracts, expanded model preparation, resource feasibility, cancellation semantics, and formal acceptance integration remain unresolved design dependencies. The directory storage implementation uses local exclusive lock files and atomic replacement where the filesystem supports them; mounted Google Drive requires separate live verification because it does not provide identical guarantees. No VideoQA-specific processing is required by the reusable architecture.

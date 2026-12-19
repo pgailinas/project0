@@ -165,6 +165,7 @@ def test_dashboard_shell_context_owns_agent_navigation() -> None:
             "available": True,
         },
     )
+    assert context["model_roles"] == ()
 
 
 def test_dashboard_home_returns_success(

@@ -7,7 +7,7 @@ from project0.dashboard.dashboard_app import create_dashboard_app
 
 
 def test_dashboard_registers_chatbot_navigation_routes_and_assets(
-    monkeypatch,
+    monkeypatch, tmp_path,
 ) -> None:
     monkeypatch.setenv("PROJECT0_CHATBOT_PROVIDER", "stub")
     service = create_chatbot_agent_ui_service()
@@ -24,12 +24,26 @@ def test_dashboard_registers_chatbot_navigation_routes_and_assets(
     assert chatbot.text.count('class="source-row"') == 0
     created = client.post(
         "/agents/chatbot/instances",
-        data={"name": "Dashboard Assistant"},
+        data={
+            "name": "Dashboard Assistant",
+            "destination_directory": str(tmp_path / "dashboard-assistant"),
+        },
         follow_redirects=True,
     )
     assert created.status_code == 200
     assert created.text.count('class="source-row"') == 2
     assert "/agents/chatbot/css/chatbot_agent.css" in created.text
+    assert "New Request" in created.text
+    assert "Agent Docs" in created.text
+    assert "Embedding Model" in created.text
+    assert "Generation Model" in created.text
+    assert "Assessment Model" in created.text
+    assert "Runtime configuration" not in created.text
+    for source_label in (
+        "Document", "Document Directory", "Web Page", "Website",
+        "Repository File", "Repository Directory",
+    ):
+        assert source_label in created.text
 
 
 def test_chatbot_registration_does_not_replace_existing_agent_routes(
@@ -46,8 +60,10 @@ def test_chatbot_registration_does_not_replace_existing_agent_routes(
     status = client.get("/api/status")
 
     assert chatbot.status_code == 200
-    assert "Prepare authoritative sources" in chatbot.text
+    assert "Prepare authoritative knowledge" in chatbot.text
     assert dashboard.status_code == 200
     assert "Project Overview" in dashboard.text
+    assert "Embedding Model" not in dashboard.text
+    assert 'id="system-status-llm-model"' in dashboard.text
     assert status.status_code == 200
     assert status.json()["status"] == "available"

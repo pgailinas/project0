@@ -100,12 +100,14 @@ export PROJECT0_CHATBOT_EMBEDDING_BATCH_SIZE=32
 export PROJECT0_CHATBOT_SOURCE_TIMEOUT_SECONDS=30
 export PROJECT0_CHATBOT_MAXIMUM_REDIRECTS=5
 export PROJECT0_CHATBOT_MAXIMUM_SOURCES=20
+export PROJECT0_CHATBOT_MAXIMUM_DISCOVERED_SOURCES=100
+export PROJECT0_CHATBOT_MAXIMUM_DISCOVERY_DEPTH=2
 python -m project0.dashboard.dashboard_app
 ```
 
-Open `http://127.0.0.1:8001/agents/chatbot`. Create an instance and revision, enter at least one source and explicit boundary, and submit preparation. Verify progress, source/document/chunk/embedding counts, failures, and representation examination. Authorize evaluation testing without treating it as formal acceptance. Ask supported and out-of-scope questions, inspect references, claim support, excluded evidence, timings, and errors, then switch revisions and confirm conversation isolation. In live mode, confirm sequential `qwen2.5:7b` generation followed by `gemma3:4b` assessment.
+Open `http://127.0.0.1:8001/agents/chatbot`. Create an instance in a new directory outside the Project0 repository, or open a compatible existing instance directory. Configure documents, document directories, web pages, bounded websites, repository files, or repository directories with explicit boundaries, then submit preparation. Verify progress, source/document/chunk/embedding counts, failures, and representation examination. Authorize evaluation testing without treating it as formal acceptance. Ask supported and out-of-scope questions, inspect references, claim support, excluded evidence, timings, and errors, then close and reopen the instance and confirm that preparation and conversation state reload without embedding regeneration. In live mode, confirm sequential `qwen2.5:7b` generation followed by `gemma3:4b` assessment.
 
-Dashboard instances, revisions, preparations, evaluation authorizations, progress, and conversations are process-local and are lost when the Dashboard restarts. Models are never silently substituted.
+Instance manifests use relative internal references and integrity digests, so a closed instance directory can be moved between compatible Ubuntu and mounted Google Drive filesystems. On Colab, mount Drive first and select a Drive directory; do not rely on `/content` for durable artifacts. Atomic replacement and exclusive lock files are used where supported, but mounted Drive does not provide the same filesystem guarantees as local Ubuntu storage. Models are never copied into instances or silently substituted. Automated tests use temporary local directories and do not validate live Google Drive behavior.
 
 Inspect the evaluation and artifact views, attempt activation of an ineligible configuration, and accept an eligible configuration explicitly. Ask supported, insufficient-evidence, conflicting-evidence, and out-of-domain questions. Verify references and support status against the source material. Start a new conversation and switch instances to check isolation. Prepare a replacement revision and verify that an unsuccessful replacement does not change the active revision.
 

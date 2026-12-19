@@ -261,6 +261,7 @@ def build_dashboard_shell_context(
         "elapsed_time": None,
         "llm_status": _read_llm_status(),
         "llm_model": _read_llm_model(agent_identifier),
+        "model_roles": (),
         "gpu_name": gpu_name,
         "gpu_utilization": gpu_utilization,
         "gpu_vram": gpu_vram,

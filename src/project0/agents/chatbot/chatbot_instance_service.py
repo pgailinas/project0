@@ -88,6 +88,30 @@ class ChatbotInstanceService:
 
         return tuple(self._instances.values())
 
+    def restore_instance(
+        self,
+        instance: ChatbotInstance,
+        revisions: tuple[ChatbotRevision, ...],
+    ) -> None:
+        """Restore a validated persistent instance without changing identity."""
+
+        if instance.instance_id in self._instances:
+            raise ValueError("The chatbot instance is already open.")
+        if tuple(revision.revision_id for revision in revisions) != instance.revision_ids:
+            raise ValueError("Persistent revision identities do not match the instance manifest.")
+        if any(revision.instance_id != instance.instance_id for revision in revisions):
+            raise ValueError("Persistent revision ownership is invalid.")
+        self._instances[instance.instance_id] = instance
+        self._revisions.update({revision.revision_id: revision for revision in revisions})
+
+    def remove_instance(self, instance_id: str) -> None:
+        """Release one open instance from process memory without deleting files."""
+
+        instance = self.get_instance(instance_id)
+        for revision_id in instance.revision_ids:
+            self._revisions.pop(revision_id, None)
+        del self._instances[instance_id]
+
     def create_revision(
         self,
         request: CreateChatbotRevisionRequest,
