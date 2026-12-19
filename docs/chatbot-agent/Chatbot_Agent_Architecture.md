@@ -105,6 +105,8 @@ Chatbot instance
 
 The implemented storage realization is a self-contained user-managed directory with a versioned `instance.json` manifest, revision artifact directories, relative internal references, and SHA-256 integrity records. Content-addressed generation files prevent an interrupted replacement from invalidating the manifest's previously valid artifact reference. Shared unmodified base models remain external to instance directories. Domain-specific evidence, derived artifacts, and conversation context are not implicitly shared between instances.
 
+Dashboard filesystem selection is server-side and restricted to roots explicitly configured through `PROJECT0_CHATBOT_FILESYSTEM_ROOTS`; browser-local paths grant no authority. Instance deletion validates the manifest and exact instance-name confirmation, rejects open, locked, root, or symbolic-link targets, and removes only the validated instance directory.
+
 Execution status, evaluation outcome, and user acceptance are distinct. A completed preparation run does not by itself authorize inference. Activation requires threshold satisfaction, verified required artifacts, and user acceptance. Preparing a replacement shall not invalidate an earlier accepted revision; incomplete or failed artifacts shall not replace accepted artifacts.
 
 ## 4. Interactions and Dependencies

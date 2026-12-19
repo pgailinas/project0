@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
+import tempfile
 
 from project0.agents.chatbot.chatbot_agent_ui_service import ChatbotAgentUIService
 from project0.agents.chatbot.chatbot_instance_service import ChatbotInstanceService
+from project0.agents.chatbot.chatbot_filesystem_service import ChatbotFilesystemService
 from project0.agents.chatbot.document_processing_service import ChatbotDocumentProcessingService
 from project0.agents.chatbot.embedding_providers import (
     DeterministicStubEmbeddingProvider,
@@ -60,6 +63,20 @@ def create_chatbot_agent_ui_service() -> ChatbotAgentUIService:
     maximum_discovery_depth = int(
         os.getenv("PROJECT0_CHATBOT_MAXIMUM_DISCOVERY_DEPTH", "2")
     )
+    configured_filesystem_roots = os.getenv(
+        "PROJECT0_CHATBOT_FILESYSTEM_ROOTS", ""
+    )
+    if configured_filesystem_roots.strip():
+        filesystem_roots = tuple(
+            value for value in configured_filesystem_roots.split(os.pathsep)
+            if value.strip()
+        )
+    else:
+        temporary_instance_root = (
+            Path(tempfile.gettempdir()) / "project0-chatbot-instances"
+        )
+        temporary_instance_root.mkdir(parents=True, exist_ok=True)
+        filesystem_roots = (str(temporary_instance_root),)
     instances = ChatbotInstanceService()
     embedding_configuration = EmbeddingConfiguration(
         model_name=(
@@ -133,4 +150,5 @@ def create_chatbot_agent_ui_service() -> ChatbotAgentUIService:
         maximum_redirects,
         maximum_discovered_sources,
         maximum_discovery_depth,
+        filesystem_service=ChatbotFilesystemService(filesystem_roots),
     )

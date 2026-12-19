@@ -172,6 +172,7 @@ python -m pytest tests/unit/agents/chatbot/test_retrieval_service.py -v
 python -m pytest tests/unit/agents/chatbot/test_inference_service.py -v
 python -m pytest tests/unit/agents/chatbot/test_chatbot_agent_ui_service.py -v
 python -m pytest tests/unit/agents/chatbot/test_chatbot_instance_store.py -v
+python -m pytest tests/unit/agents/chatbot/test_chatbot_filesystem_service.py -v
 python -m pytest tests/integration/agents/chatbot/test_retrieval_inference_flow.py -v
 python -m pytest tests/integration/agents/chatbot/test_chatbot_dashboard_flow.py -v
 python -m pytest tests/acceptance/agents/chatbot/test_chatbot_agent_ui_acceptance.py -v
@@ -329,6 +330,7 @@ Dashboard with deterministic Chatbot Agent providers:
 
 ```bash
 export PROJECT0_CHATBOT_PROVIDER=stub
+export PROJECT0_CHATBOT_FILESYSTEM_ROOTS=/home/ubuntu/Documents
 python -m project0.dashboard.dashboard_app
 ```
 
@@ -351,6 +353,7 @@ export PROJECT0_CHATBOT_MAXIMUM_REDIRECTS=5
 export PROJECT0_CHATBOT_MAXIMUM_SOURCES=20
 export PROJECT0_CHATBOT_MAXIMUM_DISCOVERED_SOURCES=100
 export PROJECT0_CHATBOT_MAXIMUM_DISCOVERY_DEPTH=2
+export PROJECT0_CHATBOT_FILESYSTEM_ROOTS=/home/ubuntu/Documents:/mnt/google-drive
 python -m project0.dashboard.dashboard_app
 ```
 

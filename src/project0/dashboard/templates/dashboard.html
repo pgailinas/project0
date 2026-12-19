@@ -102,12 +102,19 @@
                             <dd id="system-status-llm">{{ llm_status | default("Not configured") }}</dd>
                         </div>
                         {% if model_roles %}
-                        {% for role in model_roles %}
-                        <div class="status-row">
-                            <dt>{{ role.name }}</dt>
-                            <dd id="system-status-model-{{ role.identifier }}">{{ role.model }}</dd>
+                        <div class="status-model-group">
+                            <dt>Models</dt>
+                            <dd>
+                                <dl class="status-model-roles">
+                                {% for role in model_roles %}
+                                    <div class="status-model-role">
+                                        <dt>{{ role.name }}</dt>
+                                        <dd id="system-status-model-{{ role.identifier }}">{{ role.model }}</dd>
+                                    </div>
+                                {% endfor %}
+                                </dl>
+                            </dd>
                         </div>
-                        {% endfor %}
                         {% else %}
                         <div class="status-row">
                             <dt>Model</dt>

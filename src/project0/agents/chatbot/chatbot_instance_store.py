@@ -10,6 +10,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import shutil
 from typing import Any
 
 from project0.models import chatbot_models
@@ -79,6 +80,40 @@ class ChatbotInstanceStore:
                 )
             artifacts[revision_id] = _decode(json.loads(payload))
         return instance, revisions, artifacts
+
+    def inspect(self, directory: str | Path) -> ChatbotInstance:
+        """Validate and return instance identity without loading artifacts."""
+
+        root = Path(directory).expanduser()
+        if root.is_symlink():
+            raise ChatbotInstanceStoreError(
+                "Symbolic-link instance directories are not allowed.",
+                "unsafe_instance_path",
+            )
+        manifest = self._read_manifest(root.resolve())
+        instance = _decode(manifest["instance"])
+        if not isinstance(instance, ChatbotInstance):
+            raise ChatbotInstanceStoreError(
+                "Instance manifest identity is incompatible.", "incompatible_instance"
+            )
+        return instance
+
+    def delete(self, directory: str | Path, confirmation_name: str) -> ChatbotInstance:
+        """Permanently remove exactly one validated, unlocked instance directory."""
+
+        root = Path(directory).expanduser()
+        instance = self.inspect(root)
+        resolved = root.resolve()
+        if confirmation_name != instance.name:
+            raise ChatbotInstanceStoreError(
+                "Instance name confirmation does not match.", "confirmation_mismatch"
+            )
+        if (resolved / ".instance.lock").exists():
+            raise ChatbotInstanceStoreError(
+                "The instance is locked by an active operation.", "instance_locked"
+            )
+        shutil.rmtree(resolved)
+        return instance
 
     def save(
         self,

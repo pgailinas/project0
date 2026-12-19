@@ -14,19 +14,20 @@ from project0.models.chatbot_models import (
 )
 
 
-def _service(monkeypatch: pytest.MonkeyPatch):
+def _service(monkeypatch: pytest.MonkeyPatch, root: Path):
     monkeypatch.setenv("PROJECT0_CHATBOT_PROVIDER", "stub")
+    monkeypatch.setenv("PROJECT0_CHATBOT_FILESYSTEM_ROOTS", str(root))
     return create_chatbot_agent_ui_service()
 
 
 def test_prepares_authorizes_and_converses_with_isolated_revision(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    service = _service(monkeypatch)
+    service = _service(monkeypatch, tmp_path)
     source = tmp_path / "guide.md"
     source.write_text("# Guide\nProject0 uses authoritative evidence.", encoding="utf-8")
     instance_id, revision_id = service.create_instance(
-        "Assistant", str(tmp_path / "assistant-instance")
+        "Assistant", str(tmp_path)
     )
 
     preparation = service.prepare(
@@ -61,17 +62,21 @@ def test_prepares_authorizes_and_converses_with_isolated_revision(
     assert result.final_answer
     assert len(service.page()["conversation"]) == 1
 
-    replacement_id = service.create_revision(instance_id)
+    replacement_id = service.modify_sources(instance_id, revision_id)
     assert service.page()["selected_revision_id"] == replacement_id
     assert service.page()["conversation"] == ()
+    assert service.state.source_definitions[replacement_id] == (
+        service.state.source_definitions[revision_id]
+    )
+    assert revision_id in service.state.preparation_by_revision
 
 
 def test_preparation_failure_is_structured_and_does_not_authorize(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    service = _service(monkeypatch)
+    service = _service(monkeypatch, tmp_path)
     instance_id, revision_id = service.create_instance(
-        "Assistant", str(tmp_path / "assistant-instance")
+        "Assistant", str(tmp_path)
     )
     outside = tmp_path.parent / "outside.md"
 

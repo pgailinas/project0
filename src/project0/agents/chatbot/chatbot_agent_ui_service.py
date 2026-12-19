@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+import re
 from threading import Lock
 from typing import Mapping
 
 from project0.agents.chatbot.chatbot_instance_service import ChatbotInstanceService
 from project0.agents.chatbot.chatbot_instance_store import ChatbotInstanceStore
+from project0.agents.chatbot.chatbot_filesystem_service import ChatbotFilesystemService
 from project0.agents.chatbot.document_processing_service import ChatbotDocumentProcessingService
 from project0.agents.chatbot.embedding_service import ChatbotEmbeddingService
 from project0.agents.chatbot.inference_service import ChatbotInferenceService
@@ -73,6 +75,7 @@ class ChatbotAgentUIService:
         maximum_discovered_sources: int = 100,
         maximum_discovery_depth: int = 2,
         instance_store: ChatbotInstanceStore | None = None,
+        filesystem_service: ChatbotFilesystemService | None = None,
     ) -> None:
         self.instances = instance_service
         self.acquisition = acquisition_service
@@ -88,12 +91,24 @@ class ChatbotAgentUIService:
         self.maximum_discovered_sources = maximum_discovered_sources
         self.maximum_discovery_depth = maximum_discovery_depth
         self.store = instance_store or ChatbotInstanceStore()
+        self.filesystem = filesystem_service or ChatbotFilesystemService(())
         self.state = ChatbotUIState()
         self._lock = Lock()
 
-    def create_instance(self, name: str, destination_directory: str) -> tuple[str, str]:
+    def create_instance(self, name: str, parent_directory: str) -> tuple[str, str]:
+        normalized_name = name.strip()
+        if (
+            not normalized_name
+            or normalized_name in {".", ".."}
+            or "/" in normalized_name
+            or "\\" in normalized_name
+            or not re.fullmatch(r"[^\x00-\x1f]+", normalized_name)
+        ):
+            raise ValueError("Instance name is not a valid directory name.")
+        parent = self.filesystem.validate(parent_directory, require_directory=True)
+        destination_directory = parent / normalized_name
         instance = self.instances.create_instance(
-            CreateChatbotInstanceRequest(name=name)
+            CreateChatbotInstanceRequest(name=normalized_name)
         )
         try:
             root = self.store.create(destination_directory, instance)
@@ -109,6 +124,7 @@ class ChatbotAgentUIService:
         return instance.instance_id, revision.revision_id
 
     def open_instance(self, directory: str) -> tuple[str, str]:
+        directory = str(self.filesystem.validate(directory, require_directory=True))
         instance, revisions, artifacts = self.store.open(directory)
         self.instances.restore_instance(instance, revisions)
         self.state.instance_directories[instance.instance_id] = str(
@@ -135,6 +151,23 @@ class ChatbotAgentUIService:
         self.select(instance.instance_id, selected)
         return instance.instance_id, selected
 
+    def delete_instance(self, directory: str, confirmation_name: str) -> str:
+        resolved = self.filesystem.validate(directory, require_directory=True)
+        if str(resolved) in self.filesystem.roots:
+            raise ValueError("An authorized filesystem root cannot be deleted as an instance.")
+        if str(resolved) in self.state.instance_directories.values():
+            raise ValueError("Close the active chatbot instance before deleting it.")
+        return self.store.delete(resolved, confirmation_name).name
+
+    def new_request(self) -> None:
+        instance_id = self.state.selected_instance_id
+        if instance_id is None:
+            return
+        revision_id = self.state.selected_revision_id
+        if revision_id and self.progress_for(revision_id).get("state") in {"queued", "running"}:
+            raise ValueError("The active operation must finish before starting a new request.")
+        self.close_instance(instance_id)
+
     def close_instance(self, instance_id: str) -> None:
         self._persist_instance(instance_id)
         revision_ids = tuple(
@@ -159,6 +192,30 @@ class ChatbotAgentUIService:
         self.select(instance_id, revision.revision_id)
         self._persist_instance(instance_id)
         return revision.revision_id
+
+    def save_sources(
+        self,
+        instance_id: str,
+        revision_id: str,
+        sources: tuple[ChatbotSourceDefinition, ...],
+    ) -> None:
+        revision = self.instances.get_revision(instance_id, revision_id)
+        if revision.status is not ChatbotLifecycleStatus.PENDING:
+            raise ValueError("Sources can only be edited on a pending revision.")
+        if not sources or len(sources) > self.maximum_sources:
+            raise ValueError(f"Source configuration requires 1-{self.maximum_sources} valid sources.")
+        with self._lock:
+            self.state.source_definitions[revision_id] = sources
+        self._persist_instance(instance_id)
+
+    def modify_sources(self, instance_id: str, revision_id: str) -> str:
+        self.instances.get_revision(instance_id, revision_id)
+        replacement_id = self.create_revision(instance_id)
+        existing = self.state.source_definitions.get(revision_id, ())
+        if existing:
+            self.state.source_definitions[replacement_id] = existing
+            self._persist_instance(instance_id)
+        return replacement_id
 
     def select(self, instance_id: str, revision_id: str) -> None:
         self.instances.get_revision(instance_id, revision_id)
@@ -369,6 +426,13 @@ class ChatbotAgentUIService:
             if selected_instance
             else ()
         )
+        selected_revision_record = next(
+            (
+                revision for revision in revisions
+                if revision.revision_id == selected_revision
+            ),
+            None,
+        )
         preparation = (
             self.state.preparation_by_revision.get(selected_revision)
             if selected_revision
@@ -385,6 +449,7 @@ class ChatbotAgentUIService:
             "revisions": revisions,
             "selected_instance_id": selected_instance,
             "selected_revision_id": selected_revision,
+            "selected_revision": selected_revision_record,
             "preparation": preparation,
             "evaluation_authorized": (
                 selected_instance,
@@ -408,6 +473,15 @@ class ChatbotAgentUIService:
                 self.state.instance_directories.get(selected_instance)
                 if selected_instance else None
             ),
+            "configured_sources": (
+                self.state.source_definitions.get(selected_revision, ())
+                if selected_revision else ()
+            ),
+            "source_configuration_read_only": bool(preparation),
+            "filesystem_roots": self.filesystem.roots,
+            "workflow_stage": self._workflow_stage(
+                selected_instance, selected_revision, preparation
+            ),
             "preparation_progress": (
                 self.progress_for(selected_revision)
                 if selected_revision
@@ -415,8 +489,24 @@ class ChatbotAgentUIService:
             ),
         }
 
+    def _workflow_stage(
+        self, instance_id: str | None, revision_id: str | None, preparation: object | None
+    ) -> str:
+        if instance_id is None:
+            return "instance"
+        if revision_id and not self.state.source_definitions.get(revision_id):
+            return "sources"
+        if preparation is None:
+            return "preparation"
+        if (instance_id, revision_id) not in self.state.evaluation_authorizations:
+            return "evaluation"
+        return "conversation"
+
     def progress_for(self, revision_id: str) -> dict[str, object]:
         return dict(self.state.progress.get(revision_id, {"stage": "ready", "state": "idle"}))
+
+    def mark_preparation_queued(self, revision_id: str) -> None:
+        self._progress(revision_id, "preparation", "queued")
 
     def _progress(self, revision_id: str, stage: str, state: str, **counts: object) -> None:
         with self._lock:

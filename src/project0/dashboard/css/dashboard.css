@@ -540,6 +540,40 @@ textarea:focus-visible {
 
 }
 
+.status-model-group > dt {
+    margin-bottom: 0.35rem;
+    opacity: 0.78;
+}
+
+.status-model-group > dd {
+    margin: 0;
+}
+
+.status-model-roles {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+}
+
+.status-model-role {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.65rem;
+    padding-left: 0.65rem;
+}
+
+.status-model-role dt {
+    opacity: 0.78;
+}
+
+.status-model-role dd {
+    margin: 0;
+    max-width: 8.75rem;
+    text-align: right;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
 
 /*=============================================================
 10. Workspace Navigation

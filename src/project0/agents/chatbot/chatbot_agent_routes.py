@@ -34,6 +34,28 @@ def create_chatbot_agent_router(
     )
     runs = run_manager or BackgroundRunManager(max_workers=1)
 
+    def parse_sources(
+        source_type: list[str], source_location: list[str], source_boundary: list[str]
+    ) -> tuple[ChatbotSourceDefinition, ...]:
+        if not (
+            len(source_type) == len(source_location) == len(source_boundary)
+        ):
+            raise HTTPException(400, "Source definition fields are incomplete.")
+        try:
+            return tuple(
+                ChatbotSourceDefinition(
+                    source_type=ChatbotSourceType(kind),
+                    location=location.strip(),
+                    boundary=boundary.strip(),
+                )
+                for kind, location, boundary in zip(
+                    source_type, source_location, source_boundary
+                )
+                if location.strip() and boundary.strip()
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+
     def render(request: Request, run_id: str | None = None) -> HTMLResponse:
         context = build_dashboard_shell_context(request, "agent:chatbot")
         context.update(ui_service.page())
@@ -45,9 +67,9 @@ def create_chatbot_agent_router(
                 "system_operation": "Preparation" if run_id else None,
                 "llm_status": ui_service.provider_mode,
                 "model_roles": (
-                    {"identifier": "embedding", "name": "Embedding Model", "model": ui_service.embedding_model},
-                    {"identifier": "generation", "name": "Generation Model", "model": ui_service.generation_model},
-                    {"identifier": "assessment", "name": "Assessment Model", "model": ui_service.assessment_model},
+                    {"identifier": "embedding", "name": "Embedding", "model": ui_service.embedding_model},
+                    {"identifier": "generation", "name": "Generation", "model": ui_service.generation_model},
+                    {"identifier": "assessment", "name": "Assessment", "model": ui_service.assessment_model},
                 ),
                 "run_id": run_id,
             }
@@ -60,12 +82,20 @@ def create_chatbot_agent_router(
     async def home(request: Request) -> HTMLResponse:
         return render(request)
 
+    @router.post("/new-request")
+    async def new_request() -> RedirectResponse:
+        try:
+            ui_service.new_request()
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
+        return RedirectResponse(PREFIX, 303)
+
     @router.post("/instances")
     async def create_instance(
-        name: str = Form(""), destination_directory: str = Form(...)
+        name: str = Form(""), parent_directory: str = Form(...)
     ) -> RedirectResponse:
         try:
-            instance_id, revision_id = ui_service.create_instance(name, destination_directory)
+            instance_id, revision_id = ui_service.create_instance(name, parent_directory)
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
         return RedirectResponse(
@@ -88,12 +118,65 @@ def create_chatbot_agent_router(
             raise HTTPException(409, str(error)) from error
         return RedirectResponse(PREFIX, 303)
 
+    @router.post("/delete")
+    async def delete_instance(
+        instance_directory: str = Form(...), confirmation_name: str = Form(...)
+    ) -> RedirectResponse:
+        try:
+            ui_service.delete_instance(instance_directory, confirmation_name)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
+        return RedirectResponse(PREFIX, 303)
+
+    @router.get("/filesystem")
+    async def browse_filesystem(
+        path: str | None = None, include_files: bool = False
+    ) -> dict[str, object]:
+        try:
+            parent, entries = ui_service.filesystem.browse(
+                path, include_files=include_files
+            )
+        except (OSError, ValueError) as error:
+            raise HTTPException(400, str(error)) from error
+        return {
+            "path": path or (ui_service.filesystem.roots[0] if ui_service.filesystem.roots else None),
+            "parent": parent,
+            "entries": tuple(
+                {"name": item.name, "path": item.path, "is_directory": item.is_directory}
+                for item in entries
+            ),
+        }
+
     @router.post("/revisions")
     async def create_revision(instance_id: str = Form(...)) -> RedirectResponse:
         revision_id = ui_service.create_revision(instance_id)
         return RedirectResponse(
             f"{PREFIX}?instance_id={instance_id}&revision_id={revision_id}", 303
         )
+
+    @router.post("/modify-sources")
+    async def modify_sources(
+        instance_id: str = Form(...), revision_id: str = Form(...)
+    ) -> RedirectResponse:
+        replacement = ui_service.modify_sources(instance_id, revision_id)
+        return RedirectResponse(
+            f"{PREFIX}?instance_id={instance_id}&revision_id={replacement}", 303
+        )
+
+    @router.post("/sources")
+    async def save_sources(
+        instance_id: str = Form(...),
+        revision_id: str = Form(...),
+        source_type: list[str] = Form(...),
+        source_location: list[str] = Form(...),
+        source_boundary: list[str] = Form(...),
+    ) -> RedirectResponse:
+        sources = parse_sources(source_type, source_location, source_boundary)
+        try:
+            ui_service.save_sources(instance_id, revision_id, sources)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        return RedirectResponse(PREFIX, 303)
 
     @router.post("/select")
     async def select(
@@ -118,17 +201,12 @@ def create_chatbot_agent_router(
         source_location: list[str] = Form(...),
         source_boundary: list[str] = Form(...),
     ) -> RedirectResponse:
-        sources = tuple(
-            ChatbotSourceDefinition(
-                source_type=ChatbotSourceType(kind),
-                location=location.strip(),
-                boundary=boundary.strip(),
-            )
-            for kind, location, boundary in zip(
-                source_type, source_location, source_boundary
-            )
-            if location.strip() and boundary.strip()
-        )
+        sources = parse_sources(source_type, source_location, source_boundary)
+        try:
+            ui_service.save_sources(instance_id, revision_id, sources)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        ui_service.mark_preparation_queued(revision_id)
         run = runs.submit(
             "chatbot",
             lambda: ui_service.prepare(
